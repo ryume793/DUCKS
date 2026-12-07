@@ -421,7 +421,8 @@
           <li>卵は2マス分で2個まで。アヒルの代わりに1手使って置けますが、最後の1手には使えません（卵を置いたあと、アヒルが置けなくなる場所には置けません）。</li>
           <li>駒を取ったら20秒だけ、動かしたり、回転・裏返しができます。操作のたびに「クワッ クワッ」と鳴きます。</li>
           <li>直感操作：駒はドラッグで移動。駒の<b>外をタップ</b>するとひっくり返ります（白⇄茶）。駒の<b>まわりを指で円を描くようにスワイプ</b>すると、その方向に回転します。ボタン操作も今まで通り使えます。</li>
-          <li>20秒たつと「グワー」と鳴いて、その場所・その向きで固定されます。柵や他の駒に重なる場所では固定されません（置ける場所へ動かしてください）。20秒待たなくても、「ここに決定！」ボタンか、盤の左上・右上に出る👍🏻ボタンで、その場で決定できます。</li>
+          <li>駒は柵の中だけで動かせます。柵の外へは出ないので、画面の外に消えて戻せなくなることはありません。柵の際で回転・裏返しをすると、はみ出さないよう少し内側へ寄って回ります。</li>
+          <li>20秒たつと「グワー」と鳴いて、その場所・その向きで固定されます。他の駒に重なる場所では固定されません（置ける場所へ動かしてください）。20秒待たなくても、「ここに決定！」ボタンか、盤の左上・右上に出る👍🏻ボタンで、その場で決定できます。</li>
           <li>「1人で遊ぶ」ではコンピュータが相手をします。強さは「かんたん／ふつう／むつかしい」から選べます（あなたが1Pです）。</li>
           <li>一度置いた駒は動かせません。自分の番にアヒルを置けなくなった人の負けです。</li>
           <li>「音：オン」のときは、原っぱのBGMとアヒルの鳴き声が流れます（はじめのタップで流れ始めます）。</li>
@@ -532,6 +533,39 @@
           idxs.push(id);
         }
         return idxs;
+      }
+      /* ---- keep the active piece inside the fence at all times ----
+         A piece may overlap another piece while being placed (that only
+         blocks locking), but it may never leave the pen: every one of
+         its cells must be a real board cell. Once a piece could be
+         dragged out onto the meadow / off the board it could end up
+         somewhere the player could no longer grab or see it, so all
+         movement, rotation and flipping are confined to the fence. */
+      function shapeOnBoard(shape, tu, tv) {
+        for (var i = 0; i < shape.length; i++) {
+          var moved = shape[i].map(function (p) { return [p[0] + tu, p[1] + tv]; });
+          if (cellMap.get(vkey(moved)) === undefined) return false;
+        }
+        return true;
+      }
+      /* nearest on-board translation to (tu, tv) for this shape, or null.
+         Used when a rotation/flip at the fence edge would poke outside:
+         the piece turns and nudges itself back inside instead. */
+      function findOnBoardTranslation(shape, tu, tv) {
+        if (shapeOnBoard(shape, tu, tv)) return [tu, tv];
+        var cands = [];
+        for (var du = -4; du <= 4; du++) for (var dv = -4; dv <= 4; dv++) {
+          if (du === 0 && dv === 0) continue;
+          cands.push([du, dv]);
+        }
+        cands.sort(function (a, b) {
+          return (Math.abs(a[0]) + Math.abs(a[1])) - (Math.abs(b[0]) + Math.abs(b[1]));
+        });
+        for (var i = 0; i < cands.length; i++) {
+          var ntu = tu + cands[i][0], ntv = tv + cands[i][1];
+          if (shapeOnBoard(shape, ntu, ntv)) return [ntu, ntv];
+        }
+        return null;
       }
       function allPlacements(orList, occ) {
         var res = [];
@@ -667,62 +701,116 @@
         osc.start(t); osc.stop(t + 0.55); osc2.start(t); osc2.stop(t + 0.55);
       }
 
-      /* ================= BGM: bright meadow loop (WebAudio) =================
-         Cheerful all-major chords (C – G – F – G) in a high, light voicing,
-         with a soft bass, a gentle chord arpeggio and a music-box
-         pentatonic melody on top. A slightly quicker bar and fewer rests
-         give it a bit of bounce. Scheduled with a lookahead timer; runs
-         only while sound is on and the audio context is running. */
+      /* ================= BGM: country chiptune loop (WebAudio) =================
+         A Famicom-style country tune built from the classic NES channels:
+         pulse wave 1 (25% duty) plays a fiddle-like lead, pulse wave 2
+         (12.5% duty) runs a banjo-roll picking pattern, the triangle
+         channel walks a boom-chick bass, and the noise channel lays down
+         a train beat with a soft kick. Bright G-major progression
+         G – C – G – D at a lively 132 BPM. Scheduled with a lookahead
+         timer; runs only while sound is on and the context is running. */
       var bgmTimer = 0, bgmNextTime = 0, bgmBar = 0;
-      var BGM_BAR = 3.6; /* seconds per bar — a touch livelier than before */
+      var BGM_BAR = 60 / 132 * 4; /* 132 BPM, 4 beats per bar */
       var BGM_CHORDS = [
-        { bass: 48, tones: [64, 67, 72] },  /* C */
-        { bass: 43, tones: [62, 67, 71] },  /* G */
-        { bass: 53, tones: [65, 69, 72] },  /* F */
-        { bass: 43, tones: [62, 67, 71] }   /* G */
+        { bass: 43, tones: [55, 59, 62, 67] },  /* G */
+        { bass: 48, tones: [55, 60, 64, 67] },  /* C */
+        { bass: 43, tones: [55, 59, 62, 67] },  /* G */
+        { bass: 50, tones: [57, 62, 66, 69] }   /* D */
       ];
-      /* melody steps over a C pentatonic scale, 8 steps per bar, -1 = rest */
-      var BGM_SCALE = [76, 79, 81, 84, 86]; /* E5 G5 A5 C6 D6 */
+      /* fiddle lead: MIDI notes, one per 16th step, -1 = rest */
       var BGM_MELODY = [
-        [2, 3, 4, 3, 2, 1, 2, -1],
-        [1, 2, 3, 2, 1, 0, 1, -1],
-        [2, 3, 4, 3, 4, -1, 3, 2],
-        [3, 2, 1, 2, 3, -1, 2, -1]
+        [67, 71, 74, 71, 69, 71, 74, 71, 67, 71, 74, 79, 74, 71, 69, 71],
+        [76, 79, 76, 74, 72, 74, 76, 72, 69, 72, 76, 79, 76, 74, 72, 74],
+        [74, 71, 67, 71, 74, 79, 83, 79, 74, 71, 69, 71, 74, 71, 67, -1],
+        [69, 74, 78, 81, 78, 74, 69, 66, 69, 74, 78, 74, 69, 74, 79, 74]
       ];
+      /* boom-chick bass: semitone offsets from the root, one per 8th note */
+      var BGM_BASS_PAT = [0, 0, 7, 7, 0, 0, 7, 12];
       function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-      function bgmPad(t0, chord) {
-        chord.tones.forEach(function (m) {
-          var osc = audioCtx.createOscillator();
-          var g = audioCtx.createGain();
-          var flt = audioCtx.createBiquadFilter();
-          osc.type = 'triangle';
-          osc.frequency.value = midiHz(m);
-          flt.type = 'lowpass'; flt.frequency.value = 1600;
-          g.gain.setValueAtTime(0.0001, t0);
-          g.gain.linearRampToValueAtTime(0.05, t0 + 0.5);
-          g.gain.setValueAtTime(0.05, t0 + BGM_BAR - 0.6);
-          g.gain.linearRampToValueAtTime(0.0001, t0 + BGM_BAR + 0.15);
-          osc.connect(flt); flt.connect(g); g.connect(bgmBus);
-          osc.start(t0); osc.stop(t0 + BGM_BAR + 0.2);
-        });
-        var b = audioCtx.createOscillator();
-        var bg = audioCtx.createGain();
-        b.type = 'sine'; b.frequency.value = midiHz(chord.bass);
-        bg.gain.setValueAtTime(0.0001, t0);
-        bg.gain.linearRampToValueAtTime(0.055, t0 + 0.4);
-        bg.gain.exponentialRampToValueAtTime(0.0001, t0 + BGM_BAR * 0.95);
-        b.connect(bg); bg.connect(bgmBus);
-        b.start(t0); b.stop(t0 + BGM_BAR);
+      /* NES pulse waves at a given duty cycle, built once and cached */
+      var pulseWaves = {};
+      function pulseWave(duty) {
+        var key = String(duty);
+        if (pulseWaves[key]) return pulseWaves[key];
+        var n = 32, real = new Float32Array(n + 1), imag = new Float32Array(n + 1);
+        for (var i = 1; i <= n; i++) real[i] = (2 / (i * Math.PI)) * Math.sin(i * Math.PI * duty);
+        var w = audioCtx.createPeriodicWave(real, imag);
+        pulseWaves[key] = w;
+        return w;
       }
-      function bgmPluck(t0, midi, vol) {
+      var noiseBuf = null;
+      function getNoiseBuf() {
+        if (noiseBuf) return noiseBuf;
+        var len = Math.floor(audioCtx.sampleRate * 0.5);
+        noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var d = noiseBuf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        return noiseBuf;
+      }
+      function bgmPulse(t0, midi, dur, vol, duty) {
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.setPeriodicWave(pulseWave(duty));
+        osc.frequency.value = midiHz(midi);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(vol * 0.55, t0 + dur * 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g); g.connect(bgmBus);
+        osc.start(t0); osc.stop(t0 + dur + 0.02);
+      }
+      function bgmBassNote(t0, midi, dur, vol) {
         var osc = audioCtx.createOscillator();
         var g = audioCtx.createGain();
         osc.type = 'triangle'; osc.frequency.value = midiHz(midi);
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(vol || 0.11, t0 + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+        g.gain.setValueAtTime(vol, t0 + dur * 0.55);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
         osc.connect(g); g.connect(bgmBus);
-        osc.start(t0); osc.stop(t0 + 1.0);
+        osc.start(t0); osc.stop(t0 + dur + 0.02);
+      }
+      function bgmNoiseHit(t0, dur, vol, freq) {
+        var src = audioCtx.createBufferSource();
+        src.buffer = getNoiseBuf();
+        src.playbackRate.value = 0.9 + Math.random() * 0.2;
+        var flt = audioCtx.createBiquadFilter();
+        flt.type = 'highpass'; flt.frequency.value = freq;
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(flt); flt.connect(g); g.connect(bgmBus);
+        src.start(t0, Math.random() * 0.3); src.stop(t0 + dur + 0.02);
+      }
+      function bgmKick(t0) {
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120, t0);
+        osc.frequency.exponentialRampToValueAtTime(46, t0 + 0.09);
+        g.gain.setValueAtTime(0.16, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+        osc.connect(g); g.connect(bgmBus);
+        osc.start(t0); osc.stop(t0 + 0.13);
+      }
+      /* schedule one bar of the country loop starting at t0 */
+      function bgmBar16(t0, chord, mel) {
+        var step = BGM_BAR / 16;
+        var pickPat = [0, 2, 1, 3];
+        for (var i = 0; i < 16; i++) {
+          var t = t0 + i * step;
+          /* fiddle lead on pulse 1 (25% duty) */
+          if (mel[i] >= 0) bgmPulse(t, mel[i], step * 1.7, 0.15, 0.25);
+          /* banjo-roll picking on pulse 2 (12.5% duty) */
+          bgmPulse(t, chord.tones[pickPat[i % 4]] + 12, step * 0.95, 0.045, 0.125);
+          /* boom-chick walking bass on the triangle channel, per 8th note */
+          if (i % 2 === 0) bgmBassNote(t, chord.bass + BGM_BASS_PAT[i / 2], step * 1.9, 0.16);
+          /* train beat: kick on the beats, hat on the off-8ths,
+             a brush of noise on beats 2 and 4 */
+          if (i % 4 === 0) bgmKick(t);
+          if (i % 4 === 2) bgmNoiseHit(t, 0.05, 0.055, 6000);
+          if (i === 4 || i === 12) bgmNoiseHit(t, 0.09, 0.04, 1800);
+        }
       }
       function bgmSchedule() {
         if (!audioCtx || !bgmBus) return;
@@ -732,13 +820,7 @@
         while (bgmNextTime < audioCtx.currentTime + 1.4) {
           var chord = BGM_CHORDS[bgmBar % BGM_CHORDS.length];
           var mel = BGM_MELODY[bgmBar % BGM_MELODY.length];
-          bgmPad(bgmNextTime, chord);
-          var step = BGM_BAR / 8;
-          for (var i = 0; i < 8; i++) {
-            /* light chord arpeggio an octave up, for a bit of bounce */
-            bgmPluck(bgmNextTime + i * step, chord.tones[i % chord.tones.length] + 12, 0.04);
-            if (mel[i] >= 0) bgmPluck(bgmNextTime + i * step, BGM_SCALE[mel[i]]);
-          }
+          bgmBar16(bgmNextTime, chord, mel);
           bgmNextTime += BGM_BAR;
           bgmBar++;
         }
@@ -1267,6 +1349,13 @@
         activeLayer.innerHTML = '';
         var a = state.active;
         if (!a) return;
+        /* safety net: never leave an active piece outside the fence,
+           whatever path put it there — pull it back to the nearest
+           spot inside the pen so it is always visible and grabbable */
+        if (!shapeOnBoard(activeShape(), a.tu, a.tv)) {
+          var heal = findOnBoardTranslation(activeShape(), a.tu, a.tv);
+          if (heal) { a.tu = heal[0]; a.tv = heal[1]; }
+        }
         var valid = activeValid();
         var side = a.kind === 'duck' ? (a.flip ? 'brown' : 'white') : null;
         var g = pieceGroup(a.kind, side, activeVerts(), 'active-piece ' + (valid ? 'active-valid' : 'active-invalid'));
@@ -1275,7 +1364,7 @@
         if (a.overdue) {
           setMessage(valid ? 'そこに固定します…' : '重なっているよ！置ける場所へ動かしてね', !valid);
         } else if (!valid) {
-          setMessage(a.kind === 'egg' ? 'そこは置けません（卵のあとにアヒルが置ける場所にしてね）' : '柵や他の駒に重なっています', true);
+          setMessage(a.kind === 'egg' ? 'そこは置けません（卵のあとにアヒルが置ける場所にしてね）' : '他の駒に重なっています', true);
         } else {
           setMessage(playerName(state.turn) + '：ドラッグで移動／外タップで裏返し／周りをスワイプで回転（20秒以内）', false);
         }
@@ -1331,38 +1420,36 @@
           setMessage(kind === 'egg' ? '卵を置ける場所がありません' : '置ける場所がありません', true);
           return;
         }
-        /* choose the placement closest to the centre. A duck is searched in
-           its basic pose first — lying down with its head at the top-left
-           and the beak corner at the piece's top-left, as the real piece
-           rests — so it always appears in that pose; only when that pose
-           fits nowhere do we fall back to the closest placement in any pose. */
-        function searchClosest(shapeList) {
-          var b = null, bD = 1e9, bShape = null, bT = null;
-          for (var s = 0; s < shapeList.length; s++) {
-            for (var ci = 0; ci < cells.length; ci++) {
-              var t = translationFor(shapeList[s], ci);
-              var idxs = shapeCellIndices(shapeList[s], t[0], t[1], state.occ);
-              if (!idxs) continue;
-              if (kind === 'egg' && !eggKeepsGameGoing(idxs, state.occ, state.ducksLeft)) continue;
-              var cx = 0, cy = 0;
-              idxs.forEach(function (i) { cx += cells[i].c[0]; cy += cells[i].c[1]; });
-              cx /= idxs.length; cy /= idxs.length;
-              var d = cx * cx + cy * cy;
-              if (d < bD) { bD = d; b = idxs; bShape = shapeList[s]; bT = t; }
-            }
-          }
-          return b ? { idxs: b, shape: bShape, t: bT } : null;
-        }
-        var foundPl = kind === 'duck' ? searchClosest([DUCK_LOCAL]) : searchClosest(orList);
-        if (!foundPl && kind === 'duck') foundPl = searchClosest(orList);
-        var best = foundPl.idxs, bestShape = foundPl.shape, bestT = foundPl.t;
-        /* recover rot/flip that produces bestShape from the local shape */
+        /* The piece always appears in the middle of the pen, in its basic
+           pose — the duck lying down with its head at the top-left and the
+           beak corner at the piece's top-left, as the real piece rests;
+           the egg in its base orientation — whether or not that centre
+           spot is a legal placement. Appearing already sitting on a
+           placeable spot would let the player skip thinking, so the piece
+           is centred on the board (centroid closest to the pen's centre)
+           even when it overlaps other pieces; the player then has to
+           drag it to a spot that works, rotating or flipping as needed.
+           The spawn spot is always fully inside the fence, and from
+           there the piece can only move, rotate and flip inside the
+           fence, so it can never be lost outside the pen. A legal
+           placement somewhere is guaranteed by the check above, and
+           grabbing is tested against the drawn shape, so a piece that
+           starts out overlapping can always be dragged away. */
         var local = kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
-        var rot = 0, flip = false, found = false;
-        for (var f = 0; f < 2 && !found; f++) for (var r = 0; r < 6; r++) {
-          if (shapeKey(transformShape(local, r, f)) === shapeKey(bestShape)) { rot = r; flip = f === 1; found = true; break; }
+        var bestT = null, bD = 1e9;
+        for (var ci = 0; ci < cells.length; ci++) {
+          var t = translationFor(local, ci);
+          if (!shapeOnBoard(local, t[0], t[1])) continue;
+          var cx = 0, cy = 0;
+          local.forEach(function (vs) {
+            var c = centroidOf(vs.map(function (p) { return [p[0] + t[0], p[1] + t[1]]; }));
+            cx += c[0]; cy += c[1];
+          });
+          cx /= local.length; cy /= local.length;
+          var d = cx * cx + cy * cy;
+          if (d < bD) { bD = d; bestT = t; }
         }
-        state.active = { kind: kind, rot: rot, flip: flip, tu: bestT[0], tv: bestT[1], deadline: 0, overdue: false, timerId: 0 };
+        state.active = { kind: kind, rot: 0, flip: false, tu: bestT[0], tv: bestT[1], deadline: 0, overdue: false, timerId: 0 };
         controlsEl.classList.add('on');
         setCornerConfirm(true);
         document.getElementById('gestureHint').style.display = '';
@@ -1458,7 +1545,17 @@
         if (!a || state.over) return;
         ensureAudio();
         if (a.kind === 'duck') {
-          a.flip = !a.flip;
+          /* flipping at the fence edge must not poke outside the pen:
+             nudge the piece back inside, or refuse the flip there */
+          var newFlip = !a.flip;
+          var fShape = transformShape(DUCK_LOCAL, a.rot, newFlip ? 1 : 0);
+          var ft = findOnBoardTranslation(fShape, a.tu, a.tv);
+          if (!ft) {
+            setMessage('柵の際では裏返せません。少し内側へ動かしてね', true);
+            return;
+          }
+          a.flip = newFlip;
+          a.tu = ft[0]; a.tv = ft[1];
           playQuack();
           renderActive();
           if (a.overdue && activeValid()) lockPiece();
@@ -1526,8 +1623,22 @@
         var tu = Math.round(lp[0] - drag.du - hc[0]);
         var tv = Math.round(lp[1] - drag.dv - hc[1]);
         if (tu !== a.tu || tv !== a.tv) {
-          a.tu = tu; a.tv = tv;
-          afterMove();
+          /* the piece stays inside the fence: a drag that would take
+             any part of it outside the pen slides along the fence edge
+             instead, and stops at the edge rather than leaving */
+          var dShape = activeShape();
+          if (shapeOnBoard(dShape, tu, tv)) {
+            a.tu = tu; a.tv = tv;
+            afterMove();
+          } else if (shapeOnBoard(dShape, tu, a.tv)) {
+            a.tu = tu;
+            afterMove();
+          } else if (shapeOnBoard(dShape, a.tu, tv)) {
+            a.tv = tv;
+            afterMove();
+          }
+          /* otherwise the piece is already against the fence: it stays
+             put and remains grabbable, so it can always be brought back */
         }
       });
       function endDrag(evt) {
@@ -1559,7 +1670,20 @@
         var a = state.active;
         if (!a || state.over) return;
         ensureAudio();
-        a.rot = (a.rot + dir + 6) % 6;
+        /* rotation happens inside the fence only: if turning here would
+           poke part of the piece outside the pen, the piece nudges
+           itself inward as it turns; if there is no room to turn at
+           all, it stays as it is instead of rotating out of reach */
+        var newRot = (a.rot + dir + 6) % 6;
+        var local = a.kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
+        var rShape = transformShape(local, newRot, a.flip ? 1 : 0);
+        var rt = findOnBoardTranslation(rShape, a.tu, a.tv);
+        if (!rt) {
+          setMessage('柵の際では回せません。少し内側へ動かしてね', true);
+          return;
+        }
+        a.rot = newRot;
+        a.tu = rt[0]; a.tv = rt[1];
         playQuack();
         renderActive();
         if (a.overdue && activeValid()) lockPiece();
