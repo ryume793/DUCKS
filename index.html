@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>DUCKS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary { min-height: 2.75rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #f6efdc;
+        --ink: #3d2c17;
+        --ink-soft: #7a6748;
+        --panel: #fffaf0;
+        --panel-line: #e2d2a9;
+        --wood: #bb8a4e;
+        --wood-dark: #8f652f;
+        --board-bg: #8fbf62;
+        --cell-a: #a9d67f;
+        --cell-b: #93c468;
+        --grid-line: #63983f;
+        --p1: #1f7a8c;
+        --p2: #cf5138;
+        --accent: #e8873a;
+        --accent-dark: #c96a1e;
+        --good: #3f9e4d;
+        --bad: #d43d2a;
+        --duck-white: #fffdf6;
+        --duck-white-line: #b3a284;
+        --duck-brown: #9c4f27;
+        --duck-brown-line: #6e3517;
+        --egg: #fff6df;
+        --meadow: #abe083;
+        --pond: #93d2ec;
+        --pond-deep: #57a8d8;
+        --shadow: 0 2px 10px rgba(90, 62, 20, .16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #4e3d27;
+          --ink: #fff6dd;
+          --ink-soft: #e6d3a7;
+          --panel: #6b5636;
+          --panel-line: #8a6f47;
+          --wood: #b0824a;
+          --wood-dark: #856231;
+          --board-bg: #548636;
+          --cell-a: #7fbc5e;
+          --cell-b: #6cab4f;
+          --grid-line: #4a7a2e;
+          --duck-white-line: #a68f63;
+          --meadow: #679c46;
+          --pond: #79c2e2;
+          --pond-deep: #4b9dc4;
+          --shadow: 0 2px 10px rgba(0, 0, 0, .3);
+        }
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 10px 12px 28px;
+      }
+      /* ---------- title ---------- */
+      .game-title {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 2px 2px 8px;
+      }
+      .game-title h1 {
+        margin: 0;
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: .14em;
+        color: var(--wood-dark);
+      }
+      .game-title span {
+        font-size: .85rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      /* ---------- mode bar ---------- */
+      .mode-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
+      .mode-btn { font:inherit; font-weight:800; font-size:.9rem; color:var(--ink); background:var(--panel); border:2px solid var(--panel-line); border-radius:999px; padding:7px 14px; cursor:pointer; min-height:2.75rem; }
+      .mode-btn.on { background:var(--accent); border-color:var(--accent-dark); color:#fff; }
+      .diff-wrap { display:none; gap:6px; align-items:center; }
+      .diff-wrap.on { display:flex; }
+      .diff-wrap span { font-size:.82rem; font-weight:700; color:var(--ink-soft); }
+      /* ---------- status bar ---------- */
+      .statusbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 2px 0 10px;
+      }
+      .turn-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 800;
+        font-size: 1.05rem;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 2px solid var(--panel-line);
+        box-shadow: var(--shadow);
+      }
+      .turn-dot { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+      .turn-pill.p1 .turn-dot { background: var(--p1); }
+      .turn-pill.p2 .turn-dot { background: var(--p2); }
+      /* ---------- pick buttons (under the message) ---------- */
+      .pick-row { display: flex; gap: 10px; margin: 0 0 8px; }
+      .pick-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--panel);
+        border: 2px solid var(--panel-line);
+        border-radius: 16px;
+        padding: 8px 6px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        min-height: 4.5rem;
+      }
+      .pick-btn:active { transform: translateY(1px); }
+      .pick-btn:disabled { opacity: .45; cursor: default; }
+      .pick-art { display: flex; align-items: center; flex: none; }
+      .pick-art svg { height: 44px; width: auto; max-width: 24vw; display: block; }
+      .pick-label { font-weight: 800; font-size: .92rem; white-space: nowrap; }
+      .pick-count { font-weight: 800; font-size: 1.18rem; white-space: nowrap; }
+      .message {
+        min-height: 1.5em;
+        font-weight: 700;
+        font-size: .98rem;
+        margin: 0 2px 8px;
+      }
+      .message.warn { color: var(--bad); }
+      /* ---------- board ---------- */
+      .board-wrap {
+        position: relative;
+        background: var(--meadow);
+        border: 2px solid var(--panel-line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 6px;
+      }
+      svg#board {
+        display: block;
+        width: 100%;
+        height: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      /* 👍🏻 confirm buttons on the board's top-left / top-right corners,
+         shown only while a piece is being placed */
+      .confirm-corner {
+        position: absolute;
+        top: 10px;
+        z-index: 4;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        min-height: 58px;
+        border-radius: 50%;
+        border: 2.5px solid var(--accent-dark);
+        background: var(--accent);
+        font-size: 1.6rem;
+        line-height: 1;
+        padding: 0 0 4px;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(90, 62, 20, .4);
+      }
+      .confirm-corner.on { display: flex; }
+      .confirm-corner.left { left: 10px; }
+      .confirm-corner.right { right: 10px; }
+      .confirm-corner:active { transform: scale(.93); }
+      .cell-a { fill: var(--cell-a); }
+      .cell-b { fill: var(--cell-b); }
+      .grid-cell { stroke: var(--grid-line); stroke-width: .035; }
+      .piece-shape { stroke-linejoin: round; stroke-width: .07; }
+      .placed { filter: drop-shadow(0 .045rem .02rem rgba(80, 55, 15, .35)); }
+      .active-piece { cursor: grab; }
+      .active-piece .piece-shape { stroke-width: .09; }
+      .active-valid .piece-shape { stroke: var(--good); }
+      .active-invalid .piece-shape { stroke: var(--bad); }
+      .active-invalid { animation: none; }
+      .shake { animation: shake .35s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .shake { animation: none; }
+      }
+      /* gentle swaying of grass & flowers, all on the same rhythm */
+      .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.4s ease-in-out infinite alternate; }
+      @keyframes sway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+      .shimmer { animation: shimmer 2.8s ease-in-out infinite alternate; }
+      @keyframes shimmer { from { opacity: .2; } to { opacity: .55; } }
+      @media (prefers-reduced-motion: reduce) {
+        .sway, .shimmer { animation: none; }
+      }
+      /* ---------- timer ---------- */
+      .timer-row {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        margin: 10px 2px 0;
+      }
+      .timer-row.on { display: flex; }
+      .timer-label { font-weight: 800; font-size: .95rem; white-space: nowrap; }
+      .timer-track {
+        flex: 1;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1.5px solid var(--panel-line);
+        overflow: hidden;
+      }
+      .timer-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--accent);
+        border-radius: 999px;
+        transition: width .1s linear;
+      }
+      .timer-fill.low { background: var(--bad); }
+      .timer-fill.over { background: var(--bad); animation: blink 0.7s steps(2) infinite; }
+      @keyframes blink { 50% { opacity: .45; } }
+      @media (prefers-reduced-motion: reduce) {
+        .timer-fill.over { animation: none; }
+      }
+      /* ---------- controls ---------- */
+      .controls {
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .controls.on { display: grid; }
+      .btn {
+        font: inherit;
+        font-weight: 800;
+        font-size: 1rem;
+        color: var(--ink);
+        background: var(--panel);
+        border: 2px solid var(--panel-line);
+        border-radius: 14px;
+        padding: 10px 8px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent-dark);
+        color: #fff;
+        grid-column: 1 / -1;
+        font-size: 1.1rem;
+      }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .tray-note { font-size: .82rem; color: var(--ink-soft); margin: 0 2px 10px; line-height: 1.5; }
+      /* ---------- footer controls / rules ---------- */
+      .sub-controls {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .btn.small { font-size: .9rem; padding: 8px 14px; flex: 1; }
+      details.rules {
+        margin-top: 14px;
+        background: var(--panel);
+        border: 2px solid var(--panel-line);
+        border-radius: 18px;
+        padding: 4px 16px 8px;
+        box-shadow: var(--shadow);
+      }
+      details.rules summary {
+        font-weight: 800;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        padding: 6px 0;
+      }
+      details.rules ul { margin: 4px 0 10px; padding-left: 1.3em; line-height: 1.75; font-size: .93rem; }
+      .play-count {
+        margin: 16px 2px 0;
+        text-align: center;
+        font-weight: 700;
+        font-size: .95rem;
+        color: var(--ink-soft);
+        min-height: 1.5em;
+      }
+      .play-count strong {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: var(--ink);
+      }
+      /* ---------- game over overlay ---------- */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(40, 26, 8, .45);
+        border-radius: 16px;
+        padding: 16px;
+        z-index: 5;
+      }
+      .overlay.on { display: flex; }
+      .overlay-card {
+        background: var(--panel);
+        border: 2px solid var(--panel-line);
+        border-radius: 18px;
+        padding: 22px 26px;
+        text-align: center;
+        box-shadow: var(--shadow);
+        max-width: 320px;
+        width: 100%;
+      }
+      .overlay-card .big { font-size: 1.7rem; font-weight: 800; margin: 6px 0 4px; }
+      .overlay-card .sub { color: var(--ink-soft); font-weight: 700; margin: 0 0 14px; font-size: .95rem; }
+      .overlay-card .duckmark { font-size: 2.4rem; line-height: 1; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="game-title">
+        <h1>DUCKS</h1>
+        <span>アヒルの囲い ― 対戦ストラテジー（1人でも遊べます）</span>
+      </header>
+      <div class="mode-bar" role="group" aria-label="モード選択">
+        <button class="mode-btn on" id="modeTwoBtn" type="button">2人で対戦</button>
+        <button class="mode-btn" id="modeSoloBtn" type="button">1人で遊ぶ</button>
+        <span class="diff-wrap" id="diffWrap"><span>強さ</span>
+          <button class="mode-btn diff-btn on" data-diff="easy" type="button">かんたん</button>
+          <button class="mode-btn diff-btn" data-diff="normal" type="button">ふつう</button>
+          <button class="mode-btn diff-btn" data-diff="hard" type="button">むつかしい</button>
+        </span>
+      </div>
+      <div class="statusbar">
+        <span class="turn-pill p1" id="turnPill"><span class="turn-dot"></span><span id="turnText">1P の番</span></span>
+      </div>
+      <p class="message" id="message">駒を選んでください</p>
+
+      <div class="pick-row" id="pickRow">
+        <button class="pick-btn" id="pickDuckBtn" type="button" aria-label="アヒルを置く">
+          <span class="pick-art" id="pickDuckArt"></span>
+          <span class="pick-label">アヒル</span>
+          <span class="pick-count">×<span id="duckCount">10</span></span>
+        </button>
+        <button class="pick-btn" id="pickEggBtn" type="button" aria-label="卵を置く">
+          <span class="pick-art" id="pickEggArt"></span>
+          <span class="pick-label">卵</span>
+          <span class="pick-count">×<span id="eggCount">2</span></span>
+        </button>
+      </div>
+      <p class="tray-note">アヒルの色は、配置中に「裏返す」で白・茶色どちらでも選べます。卵はアヒルの代わりに1手で置けますが、最後の1手には使えません。置くと、ひし形の藁の巣の上にのります。</p>
+
+      <div class="board-wrap" id="boardWrap">
+        <svg id="board" viewBox="-4.7 -4.17 9.4 8.34" aria-label="DUCKS の盤面"></svg>
+        <button class="confirm-corner left" id="confirmTL" type="button" aria-label="ここに決定" title="ここに決定">👍🏻</button>
+        <button class="confirm-corner right" id="confirmTR" type="button" aria-label="ここに決定" title="ここに決定">👍🏻</button>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <div class="duckmark" aria-hidden="true">🦆</div>
+            <p class="big" id="winnerText">1P の勝ち！</p>
+            <p class="sub" id="winnerSub">相手はアヒルを置けなくなりました</p>
+            <button class="btn primary" id="againBtn" type="button">もう一度遊ぶ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-row" id="timerRow">
+        <span class="timer-label" id="timerLabel">あと 20.0 秒</span>
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      </div>
+
+      <div class="controls" id="controls">
+        <button class="btn" id="rotLBtn" type="button">↺ 左に回転</button>
+        <button class="btn" id="rotRBtn" type="button">右に回転 ↻</button>
+        <button class="btn" id="flipBtn" type="button">裏返す（白 ⇄ 茶）</button>
+        <button class="btn" id="cancelBtn" type="button">やめる</button>
+        <button class="btn primary" id="confirmBtn" type="button">ここに決定！</button>
+      </div>
+      <p class="tray-note" id="gestureHint" style="display:none;margin:8px 2px 0">直感操作：駒をドラッグで移動 ／ 駒の<b>外をタップ</b>でひっくり返す ／ 駒の<b>まわりをスワイプ</b>（円を描く）で回転</p>
+
+      <div class="sub-controls">
+        <button class="btn small" id="restartBtn" type="button">最初から</button>
+        <button class="btn small" id="soundBtn" type="button">音：オン</button>
+      </div>
+
+      <details class="rules">
+        <summary>遊び方・ルール</summary>
+        <ul>
+          <li>2人で交互に、囲い（三角形54マスの六角形）の中へ駒を置いていきます。</li>
+          <li>アヒル駒は5マス分、全部で10匹。白いアヒル（表）でも茶色いアヒル（裏）でも、どちらで置いてもかまいません。</li>
+          <li>卵は2マス分で2個まで。アヒルの代わりに1手使って置けますが、最後の1手には使えません（卵を置いたあと、アヒルが置けなくなる場所には置けません）。</li>
+          <li>駒を取ったら20秒だけ、動かしたり、回転・裏返しができます。操作のたびに「クワッ クワッ」と鳴きます。</li>
+          <li>直感操作：駒はドラッグで移動。駒の<b>外をタップ</b>するとひっくり返ります（白⇄茶）。駒の<b>まわりを指で円を描くようにスワイプ</b>すると、その方向に回転します。ボタン操作も今まで通り使えます。</li>
+          <li>20秒たつと「グワー」と鳴いて、その場所・その向きで固定されます。柵や他の駒に重なる場所では固定されません（置ける場所へ動かしてください）。20秒待たなくても、「ここに決定！」ボタンか、盤の左上・右上に出る👍🏻ボタンで、その場で決定できます。</li>
+          <li>「1人で遊ぶ」ではコンピュータが相手をします。強さは「かんたん／ふつう／むつかしい」から選べます（あなたが1Pです）。</li>
+          <li>一度置いた駒は動かせません。自分の番にアヒルを置けなくなった人の負けです。</li>
+          <li>「音：オン」のときは、原っぱのBGMとアヒルの鳴き声が流れます（はじめのタップで流れ始めます）。</li>
+        </ul>
+      </details>
+      <p class="play-count" id="playCount" aria-live="polite">🦆 ―人が遊んだよ（のべ）</p>
+    </main>
+
+    <script>
+      'use strict';
+      /* ================= geometry: triangular lattice ================= */
+      var H = Math.sqrt(3) / 2;
+      function pt(u, v) { return [u + v * 0.5, v * H]; }
+      function cellVerts(u, v, o) {
+        return o === 0 ? [[u, v], [u + 1, v], [u, v + 1]]
+                       : [[u + 1, v + 1], [u + 1, v], [u, v + 1]];
+      }
+      function vkey(verts) {
+        return verts.map(function (p) { return p[0] + ',' + p[1]; }).sort().join('|');
+      }
+      function centroidOf(verts) {
+        var x = 0, y = 0;
+        verts.forEach(function (p) { var s = pt(p[0], p[1]); x += s[0]; y += s[1]; });
+        return [x / 3, y / 3];
+      }
+      function insideHex(x, y) {
+        var eps = 1e-9;
+        return Math.abs(y) <= 3 * H + eps && Math.abs(x) <= 3 - Math.abs(y) / (2 * H) + eps;
+      }
+      var cells = [], cellMap = new Map();
+      (function buildCells() {
+        for (var u = -5; u <= 5; u++) for (var v = -5; v <= 5; v++) for (var o = 0; o < 2; o++) {
+          var verts = cellVerts(u, v, o);
+          var c = centroidOf(verts);
+          if (insideHex(c[0], c[1])) {
+            cellMap.set(vkey(verts), cells.length);
+            cells.push({ u: u, v: v, o: o, verts: verts, c: c });
+          }
+        }
+      })();
+
+      /* piece shapes as lattice-vertex triples (local coords) */
+      /* base orientation: the duck lying down, exactly as the real wooden
+         piece rests — head at the top-left, the beak corner [0,-2] is the
+         piece's very top-left corner, the neck slopes down to the right and
+         the body stretches out to a point on the right. A duck always
+         appears first in this pose (spawn and the pick-button illustration);
+         every other orientation is still reached by rotate/flip, so the
+         set of playable orientations is unchanged. */
+      var DUCK_LOCAL = [
+        [[0, 0], [0, -1], [1, -1]],
+        [[0, -1], [1, -1], [1, -2]],
+        [[0, -1], [0, -2], [1, -2]],     /* head cell: its far corner [0,-2] is the beak, at the top-left */
+        [[0, 0], [1, -1], [1, 0]],
+        [[1, 0], [1, -1], [2, -1]]
+      ];
+      var EGG_LOCAL = [
+        [[0, 0], [1, 0], [0, 1]],
+        [[1, 0], [0, 1], [1, 1]]
+      ];
+      function rotP(p) { return [-p[1], p[0] + p[1]]; }
+      function flipP(p) { return [p[0] + p[1], -p[1]]; }
+      function transformShape(local, r, f) {
+        return local.map(function (verts) {
+          return verts.map(function (p) {
+            var q = [p[0], p[1]];
+            if (f) q = flipP(q);
+            for (var i = 0; i < r; i++) q = rotP(q);
+            return q;
+          });
+        });
+      }
+      function shapeKey(shape) {
+        var all = [];
+        shape.forEach(function (vs) { vs.forEach(function (p) { all.push(p); }); });
+        all.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+        var mx = all[0][0], my = all[0][1];
+        return shape.map(function (vs) {
+          return vkey(vs.map(function (p) { return [p[0] - mx, p[1] - my]; }));
+        }).sort().join(';');
+      }
+      function orientations(local) {
+        var seen = new Map();
+        for (var f = 0; f < 2; f++) for (var r = 0; r < 6; r++) {
+          var s = transformShape(local, r, f);
+          var k = shapeKey(s);
+          if (!seen.has(k)) seen.set(k, s);
+        }
+        return Array.from(seen.values());
+      }
+      var DUCK_OR = orientations(DUCK_LOCAL);
+      var EGG_OR = orientations(EGG_LOCAL);
+
+      /* translation that maps shape cell0 onto board cell ci (or null) */
+      function translationFor(shape, ci) {
+        var target = cells[ci].verts.map(function (p) { return p[0] + ',' + p[1]; }).sort();
+        var src = shape[0].map(function (p) { return p[0] + ',' + p[1]; }).sort();
+        var t = target[0].split(',').map(Number), s = src[0].split(',').map(Number);
+        return [t[0] - s[0], t[1] - s[1]];
+      }
+      function shapeCellIndices(shape, tu, tv, occ) {
+        var idxs = [];
+        for (var i = 0; i < shape.length; i++) {
+          var moved = shape[i].map(function (p) { return [p[0] + tu, p[1] + tv]; });
+          var id = cellMap.get(vkey(moved));
+          if (id === undefined) return null;
+          if (occ && occ.has(id)) return null;
+          idxs.push(id);
+        }
+        return idxs;
+      }
+      function allPlacements(orList, occ) {
+        var res = [];
+        for (var s = 0; s < orList.length; s++) {
+          for (var ci = 0; ci < cells.length; ci++) {
+            var t = translationFor(orList[s], ci);
+            var idxs = shapeCellIndices(orList[s], t[0], t[1], occ);
+            if (idxs) res.push(idxs);
+          }
+        }
+        return res;
+      }
+      function anyDuckPlacement(occ, ducksLeft) {
+        if (ducksLeft <= 0) return false;
+        for (var s = 0; s < DUCK_OR.length; s++) {
+          for (var ci = 0; ci < cells.length; ci++) {
+            var t = translationFor(DUCK_OR[s], ci);
+            if (shapeCellIndices(DUCK_OR[s], t[0], t[1], occ)) return true;
+          }
+        }
+        return false;
+      }
+      /* egg is legal at idxs only if a duck can still be placed afterwards */
+      function eggKeepsGameGoing(idxs, occ, ducksLeft) {
+        var o2 = new Set(occ);
+        idxs.forEach(function (i) { o2.add(i); });
+        return anyDuckPlacement(o2, ducksLeft);
+      }
+
+      /* ================= sound (WebAudio synth) ================= */
+      var audioCtx = null, soundOn = true;
+      var masterOut = null, sfxBus = null, bgmBus = null;
+      function unlockBuffer() {
+        /* play a one-sample silent buffer through the master stage: on
+           iOS this is what actually opens the output path when it is
+           started inside a user gesture */
+        if (!audioCtx || !masterOut) return;
+        try {
+          var buf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          var src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(masterOut);
+          src.start(0);
+        } catch (e) {}
+      }
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          if (audioCtx) {
+            /* one master stage for everything, so nothing can be lost
+               on a direct-to-destination path */
+            masterOut = audioCtx.createGain();
+            masterOut.gain.value = 0.95;
+            masterOut.connect(audioCtx.destination);
+            sfxBus = audioCtx.createGain();
+            sfxBus.gain.value = 1.0;
+            sfxBus.connect(masterOut);
+            bgmBus = audioCtx.createGain();
+            bgmBus.gain.value = 0.55;
+            bgmBus.connect(masterOut);
+            /* whenever the context comes back to running on its own
+               (e.g. after an interruption ends), restart the BGM */
+            audioCtx.onstatechange = function () {
+              if (audioCtx && audioCtx.state === 'running') startBgm();
+            };
+          }
+        }
+        if (audioCtx && audioCtx.state !== 'running') {
+          /* resume() only unlocks inside a user gesture on iOS; callers
+             invoke ensureAudio from pointer/touch/click handlers.
+             IMPORTANT: check for anything that is not 'running', not just
+             'suspended' — iOS webviews also park the context in the
+             'interrupted' state, and a suspended-only check never
+             recovers from it, leaving the game permanently silent */
+          unlockBuffer();
+          var p = audioCtx.resume();
+          if (p && p.then) p.then(function () { startBgm(); }, function () {});
+        }
+        if (audioCtx && audioCtx.state === 'running') startBgm();
+      }
+      function quackBurst(t0, f0, dur, vol) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        var filter = audioCtx.createBiquadFilter();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f0, t0);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.5, t0 + dur);
+        filter.type = 'bandpass';
+        filter.frequency.value = 1300;
+        filter.Q.value = 1.1;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(filter); filter.connect(gain); gain.connect(sfxBus || audioCtx.destination);
+        osc.start(t0); osc.stop(t0 + dur + 0.05);
+      }
+      function playQuack() {
+        if (!soundOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        /* if the context is still unlocking, schedule anyway: currentTime
+           is frozen while suspended/interrupted, so the burst plays the
+           moment the context starts running */
+        var t = audioCtx.currentTime;
+        var base = 640 + Math.random() * 160;
+        quackBurst(t, base, 0.11, 0.26);
+        quackBurst(t + 0.13, base * 1.06, 0.11, 0.23);
+      }
+      function playGwaa() {
+        if (!soundOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var osc2 = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        var filter = audioCtx.createBiquadFilter();
+        osc.type = 'sawtooth'; osc2.type = 'square';
+        osc.frequency.setValueAtTime(330, t);
+        osc.frequency.exponentialRampToValueAtTime(130, t + 0.45);
+        osc2.frequency.setValueAtTime(168, t);
+        osc2.frequency.exponentialRampToValueAtTime(68, t + 0.45);
+        filter.type = 'lowpass'; filter.frequency.value = 950;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.30, t + 0.03);
+        /* wobble for a throaty "gwaa" */
+        for (var i = 0; i < 6; i++) {
+          gain.gain.linearRampToValueAtTime(0.20, t + 0.08 + i * 0.06);
+          gain.gain.linearRampToValueAtTime(0.30, t + 0.11 + i * 0.06);
+        }
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        osc.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(sfxBus || audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.55); osc2.start(t); osc2.stop(t + 0.55);
+      }
+
+      /* ================= BGM: bright meadow loop (WebAudio) =================
+         Cheerful all-major chords (C – G – F – G) in a high, light voicing,
+         with a soft bass, a gentle chord arpeggio and a music-box
+         pentatonic melody on top. A slightly quicker bar and fewer rests
+         give it a bit of bounce. Scheduled with a lookahead timer; runs
+         only while sound is on and the audio context is running. */
+      var bgmTimer = 0, bgmNextTime = 0, bgmBar = 0;
+      var BGM_BAR = 3.6; /* seconds per bar — a touch livelier than before */
+      var BGM_CHORDS = [
+        { bass: 48, tones: [64, 67, 72] },  /* C */
+        { bass: 43, tones: [62, 67, 71] },  /* G */
+        { bass: 53, tones: [65, 69, 72] },  /* F */
+        { bass: 43, tones: [62, 67, 71] }   /* G */
+      ];
+      /* melody steps over a C pentatonic scale, 8 steps per bar, -1 = rest */
+      var BGM_SCALE = [76, 79, 81, 84, 86]; /* E5 G5 A5 C6 D6 */
+      var BGM_MELODY = [
+        [2, 3, 4, 3, 2, 1, 2, -1],
+        [1, 2, 3, 2, 1, 0, 1, -1],
+        [2, 3, 4, 3, 4, -1, 3, 2],
+        [3, 2, 1, 2, 3, -1, 2, -1]
+      ];
+      function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function bgmPad(t0, chord) {
+        chord.tones.forEach(function (m) {
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          var flt = audioCtx.createBiquadFilter();
+          osc.type = 'triangle';
+          osc.frequency.value = midiHz(m);
+          flt.type = 'lowpass'; flt.frequency.value = 1600;
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.05, t0 + 0.5);
+          g.gain.setValueAtTime(0.05, t0 + BGM_BAR - 0.6);
+          g.gain.linearRampToValueAtTime(0.0001, t0 + BGM_BAR + 0.15);
+          osc.connect(flt); flt.connect(g); g.connect(bgmBus);
+          osc.start(t0); osc.stop(t0 + BGM_BAR + 0.2);
+        });
+        var b = audioCtx.createOscillator();
+        var bg = audioCtx.createGain();
+        b.type = 'sine'; b.frequency.value = midiHz(chord.bass);
+        bg.gain.setValueAtTime(0.0001, t0);
+        bg.gain.linearRampToValueAtTime(0.055, t0 + 0.4);
+        bg.gain.exponentialRampToValueAtTime(0.0001, t0 + BGM_BAR * 0.95);
+        b.connect(bg); bg.connect(bgmBus);
+        b.start(t0); b.stop(t0 + BGM_BAR);
+      }
+      function bgmPluck(t0, midi, vol) {
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = 'triangle'; osc.frequency.value = midiHz(midi);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.11, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+        osc.connect(g); g.connect(bgmBus);
+        osc.start(t0); osc.stop(t0 + 1.0);
+      }
+      function bgmSchedule() {
+        if (!audioCtx || !bgmBus) return;
+        /* if the tab was backgrounded and the clock fell behind, resync
+           instead of burst-scheduling everything that was missed */
+        if (bgmNextTime < audioCtx.currentTime - 0.25) bgmNextTime = audioCtx.currentTime + 0.1;
+        while (bgmNextTime < audioCtx.currentTime + 1.4) {
+          var chord = BGM_CHORDS[bgmBar % BGM_CHORDS.length];
+          var mel = BGM_MELODY[bgmBar % BGM_MELODY.length];
+          bgmPad(bgmNextTime, chord);
+          var step = BGM_BAR / 8;
+          for (var i = 0; i < 8; i++) {
+            /* light chord arpeggio an octave up, for a bit of bounce */
+            bgmPluck(bgmNextTime + i * step, chord.tones[i % chord.tones.length] + 12, 0.04);
+            if (mel[i] >= 0) bgmPluck(bgmNextTime + i * step, BGM_SCALE[mel[i]]);
+          }
+          bgmNextTime += BGM_BAR;
+          bgmBar++;
+        }
+      }
+      function startBgm() {
+        if (!soundOn || !audioCtx || !bgmBus || audioCtx.state !== 'running' || bgmTimer) return;
+        bgmBus.gain.setTargetAtTime(0.55, audioCtx.currentTime, 0.3);
+        bgmNextTime = audioCtx.currentTime + 0.15;
+        bgmBar = 0;
+        bgmSchedule();
+        bgmTimer = setInterval(bgmSchedule, 600);
+      }
+      function stopBgm() {
+        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = 0; }
+        if (audioCtx && bgmBus) {
+          bgmBus.gain.cancelScheduledValues(audioCtx.currentTime);
+          bgmBus.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
+        }
+      }
+
+      /* ================= mode / solo AI ================= */
+      var gameMode = 'two';       /* 'two' | 'solo' */
+      var difficulty = 'easy';    /* 'easy' | 'normal' | 'hard' */
+      var cpuThinking = false;
+      var cpuTimerId = 0;
+      function playerName(pl) {
+        if (gameMode === 'solo') return pl === 1 ? 'あなた' : 'コンピュータ';
+        return pl + 'P';
+      }
+      function countDuckPlacements(occ) {
+        var n = 0;
+        for (var si = 0; si < DUCK_OR.length; si++) {
+          for (var ci = 0; ci < cells.length; ci++) {
+            var t = translationFor(DUCK_OR[si], ci);
+            if (shapeCellIndices(DUCK_OR[si], t[0], t[1], occ)) n++;
+          }
+        }
+        return n;
+      }
+      function detailedMoves(kind, occ, ducksLeft) {
+        var local = kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
+        var res = [], seen = new Set();
+        for (var f = 0; f < 2; f++) for (var r = 0; r < 6; r++) {
+          var shape = transformShape(local, r, f);
+          for (var ci = 0; ci < cells.length; ci++) {
+            var t = translationFor(shape, ci);
+            var idxs = shapeCellIndices(shape, t[0], t[1], occ);
+            if (!idxs) continue;
+            if (kind === 'egg' && !eggKeepsGameGoing(idxs, occ, ducksLeft)) continue;
+            var key = idxs.slice().sort(function (a, b) { return a - b; }).join(',');
+            if (seen.has(key)) continue;
+            seen.add(key);
+            res.push({ kind: kind, rot: r, flip: f === 1, tu: t[0], tv: t[1], idxs: idxs });
+          }
+        }
+        return res;
+      }
+      function occAfter(occ, idxs) {
+        var o2 = new Set(occ.keys ? Array.from(occ.keys()) : Array.from(occ));
+        idxs.forEach(function (i) { o2.add(i); });
+        return o2;
+      }
+      function chooseCpuMove() {
+        var duckMoves = detailedMoves('duck', state.occ, state.ducksLeft);
+        if (duckMoves.length === 0) return null;
+        var eggMoves = state.eggsLeft > 0 ? detailedMoves('egg', state.occ, state.ducksLeft) : [];
+        if (difficulty === 'easy') {
+          var pool = duckMoves.slice();
+          if (eggMoves.length && Math.random() < 0.18) pool = pool.concat(eggMoves);
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+        var all = duckMoves.concat(eggMoves);
+        var scored = all.map(function (mv) {
+          var opp = countDuckPlacements(occAfter(state.occ, mv.idxs));
+          return { mv: mv, opp: opp, score: opp + Math.random() * 1.5 };
+        });
+        scored.sort(function (a, b) { return a.score - b.score; });
+        if (difficulty === 'normal') return scored[0].mv;
+        /* hard: winning move first, else 1-ply lookahead on the best few */
+        if (scored[0].opp === 0) return scored[0].mv;
+        var best = null, bestVal = 1e9;
+        scored.slice(0, 10).forEach(function (cand) {
+          var o2 = occAfter(state.occ, cand.mv.idxs);
+          var replies = detailedMoves('duck', o2, state.ducksLeft - (cand.mv.kind === 'duck' ? 1 : 0));
+          var myBest = 1e9;
+          if (replies.length === 0) { myBest = 0; }
+          else {
+            replies.slice(0, 40).forEach(function (rp) {
+              var mine = countDuckPlacements(occAfter(o2, rp.idxs));
+              if (mine < myBest) myBest = mine;
+            });
+          }
+          var val = cand.opp * 2 - myBest + Math.random();
+          if (val < bestVal) { bestVal = val; best = cand.mv; }
+        });
+        return best || scored[0].mv;
+      }
+      function runCpuTurn() {
+        if (state.over || gameMode !== 'solo' || state.turn !== 2) return;
+        cpuThinking = true;
+        updateCounts();
+        setMessage('コンピュータが考え中…', false);
+        cpuTimerId = setTimeout(function () {
+          cpuThinking = false;
+          if (state.over || state.turn !== 2) { updateCounts(); return; }
+          var mv = chooseCpuMove();
+          if (!mv) { updateCounts(); return; }
+          ensureAudio();
+          state.active = { kind: mv.kind, rot: mv.rot, flip: mv.flip, tu: mv.tu, tv: mv.tv, deadline: 0, overdue: false, timerId: 0 };
+          controlsEl.classList.remove('on');
+          document.getElementById('gestureHint').style.display = 'none';
+          document.getElementById('pickRow').style.opacity = '0.55';
+          renderActive();
+          playQuack();
+          cpuTimerId = setTimeout(function () {
+            if (state.active && activeValid()) lockPiece();
+            else { endActive(); updateCounts(); }
+          }, 900);
+        }, 650);
+      }
+
+      /* ================= game state ================= */
+      var SVGNS = 'http://www.w3.org/2000/svg';
+      var boardSvg = document.getElementById('board');
+      var placedLayer, activeLayer;
+      var state;
+      function freshState() {
+        return {
+          occ: new Map(),        /* cellIdx -> piece record */
+          pieces: [],            /* {kind, side, idxs} */
+          ducksLeft: 10,
+          eggsLeft: 2,
+          turn: 1,
+          active: null,          /* {kind, rot, flip, tu, tv, deadline, overdue, timerId} */
+          over: false
+        };
+      }
+
+      /* ================= board drawing ================= */
+      function hexPoints(cx, cy, r) {
+        var pts = [];
+        for (var i = 0; i < 6; i++) {
+          var a = Math.PI / 3 * i;
+          pts.push((cx + r * Math.cos(a)).toFixed(3) + ',' + (cy + r * Math.sin(a)).toFixed(3));
+        }
+        return pts.join(' ');
+      }
+      function polyPoints(verts) {
+        return verts.map(function (p) { var s = pt(p[0], p[1]); return s[0].toFixed(3) + ',' + s[1].toFixed(3); }).join(' ');
+      }
+      function makeDefs() {
+        var defs = document.createElementNS(SVGNS, 'defs');
+        defs.innerHTML =
+          '<linearGradient id="duckWhiteGrad" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fdf6e3"/><stop offset="1" stop-color="#e9dcbc"/></linearGradient>' +
+          '<linearGradient id="duckBrownGrad" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#c06a35"/><stop offset=".55" stop-color="#a5501f"/><stop offset="1" stop-color="#77340f"/></linearGradient>' +
+          '<radialGradient id="eggGrad" cx=".38" cy=".32" r=".9">' +
+          '<stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fff8e6"/><stop offset="1" stop-color="#eee0bd"/></radialGradient>';
+        return defs;
+      }
+      function insideHexR(x, y, R) {
+        var eps = 1e-9;
+        return Math.abs(y) <= R * H + eps && Math.abs(x) <= R - Math.abs(y) / (2 * H) + eps;
+      }
+      /* meadow scenery around the fence: grass field, flowers, ponds */
+      function buildScenery() {
+        var g = document.createElementNS(SVGNS, 'g');
+        var bg = document.createElementNS(SVGNS, 'rect');
+        bg.setAttribute('x', '-4.7'); bg.setAttribute('y', '-4.17');
+        bg.setAttribute('width', '9.4'); bg.setAttribute('height', '8.34');
+        bg.setAttribute('rx', '0.32');
+        bg.setAttribute('fill', 'var(--meadow)');
+        g.appendChild(bg);
+        var seed = 987654;
+        function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+        function pond(cx, cy, rx, ry, rot) {
+          var pg = document.createElementNS(SVGNS, 'g');
+          var w = document.createElementNS(SVGNS, 'ellipse');
+          w.setAttribute('cx', cx); w.setAttribute('cy', cy);
+          w.setAttribute('rx', rx); w.setAttribute('ry', ry);
+          w.setAttribute('transform', 'rotate(' + rot + ' ' + cx + ' ' + cy + ')');
+          w.setAttribute('fill', 'var(--pond)');
+          w.setAttribute('stroke', 'var(--pond-deep)');
+          w.setAttribute('stroke-width', '0.045');
+          pg.appendChild(w);
+          var inner = document.createElementNS(SVGNS, 'ellipse');
+          inner.setAttribute('cx', (cx - rx * 0.18).toFixed(3)); inner.setAttribute('cy', (cy - ry * 0.2).toFixed(3));
+          inner.setAttribute('rx', (rx * 0.62).toFixed(3)); inner.setAttribute('ry', (ry * 0.58).toFixed(3));
+          inner.setAttribute('transform', 'rotate(' + rot + ' ' + cx + ' ' + cy + ')');
+          inner.setAttribute('fill', 'rgba(255,255,255,.5)');
+          inner.setAttribute('class', 'shimmer');
+          pg.appendChild(inner);
+          g.appendChild(pg);
+        }
+        pond(-4.02, 3.38, 0.68, 0.44, -14);
+        pond(4.08, -3.32, 0.56, 0.37, 10);
+        var petalCols = ['#ff9fb2', '#ffffff', '#ffd94d', '#ffb26b', '#ff8a7a'];
+        function flower(x, y, s, col, delay) {
+          var fg = document.createElementNS(SVGNS, 'g');
+          fg.setAttribute('class', 'sway');
+          fg.setAttribute('style', 'animation-delay:' + delay + 's');
+          var stem = document.createElementNS(SVGNS, 'path');
+          stem.setAttribute('d', 'M' + x.toFixed(3) + ' ' + y.toFixed(3) + ' q 0.02 ' + (-0.11 * s).toFixed(3) + ' 0 ' + (-0.21 * s).toFixed(3));
+          stem.setAttribute('stroke', '#4e7d2e'); stem.setAttribute('stroke-width', '0.03');
+          stem.setAttribute('fill', 'none'); stem.setAttribute('stroke-linecap', 'round');
+          fg.appendChild(stem);
+          for (var i = 0; i < 5; i++) {
+            var a = Math.PI * 2 * i / 5 - Math.PI / 2;
+            var petal = document.createElementNS(SVGNS, 'circle');
+            petal.setAttribute('cx', (x + Math.cos(a) * 0.058 * s).toFixed(3));
+            petal.setAttribute('cy', (y - 0.23 * s + Math.sin(a) * 0.058 * s).toFixed(3));
+            petal.setAttribute('r', (0.052 * s).toFixed(3));
+            petal.setAttribute('fill', col);
+            fg.appendChild(petal);
+          }
+          var ctr = document.createElementNS(SVGNS, 'circle');
+          ctr.setAttribute('cx', x.toFixed(3)); ctr.setAttribute('cy', (y - 0.23 * s).toFixed(3));
+          ctr.setAttribute('r', (0.044 * s).toFixed(3)); ctr.setAttribute('fill', '#ffb703');
+          fg.appendChild(ctr);
+          return fg;
+        }
+        function tuft(x, y, s, delay) {
+          var tg = document.createElementNS(SVGNS, 'g');
+          tg.setAttribute('class', 'sway');
+          tg.setAttribute('style', 'animation-delay:' + delay + 's');
+          [-1, 0, 1].forEach(function (bi) {
+            var b = document.createElementNS(SVGNS, 'path');
+            var lean = bi * 0.05 * s;
+            b.setAttribute('d', 'M' + (x + bi * 0.05 * s).toFixed(3) + ' ' + y.toFixed(3) + ' q ' + lean.toFixed(3) + ' ' + (-0.09 * s).toFixed(3) + ' ' + (lean * 1.8).toFixed(3) + ' ' + (-0.17 * s).toFixed(3));
+            b.setAttribute('stroke', bi === 0 ? '#4e7d2e' : '#5d943a');
+            b.setAttribute('stroke-width', '0.034');
+            b.setAttribute('fill', 'none'); b.setAttribute('stroke-linecap', 'round');
+            tg.appendChild(b);
+          });
+          return tg;
+        }
+        var placedCount = 0, guard = 0;
+        while (placedCount < 34 && guard++ < 500) {
+          var x = (rnd() * 2 - 1) * 4.5, y = (rnd() * 2 - 1) * 3.95;
+          if (insideHexR(x, y, 3.86)) continue;
+          var delay = (-rnd() * 2.4).toFixed(2);
+          if (rnd() < 0.42) g.appendChild(flower(x, y, 0.9 + rnd() * 0.5, petalCols[Math.floor(rnd() * petalCols.length)], delay));
+          else g.appendChild(tuft(x, y, 0.9 + rnd() * 0.6, delay));
+          placedCount++;
+        }
+        return g;
+      }
+      function buildBoard() {
+        boardSvg.innerHTML = '';
+        boardSvg.appendChild(makeDefs());
+        boardSvg.appendChild(buildScenery());
+        var frame = document.createElementNS(SVGNS, 'polygon');
+        frame.setAttribute('points', hexPoints(0, 0, 3.62));
+        frame.setAttribute('fill', 'var(--wood)');
+        frame.setAttribute('stroke', 'var(--wood-dark)');
+        frame.setAttribute('stroke-width', '0.07');
+        frame.setAttribute('stroke-linejoin', 'round');
+        boardSvg.appendChild(frame);
+        var inner = document.createElementNS(SVGNS, 'polygon');
+        inner.setAttribute('points', hexPoints(0, 0, 3.06));
+        inner.setAttribute('fill', 'var(--board-bg)');
+        boardSvg.appendChild(inner);
+        /* fence posts at the six corners */
+        for (var i = 0; i < 6; i++) {
+          var a = Math.PI / 3 * i;
+          var post = document.createElementNS(SVGNS, 'circle');
+          post.setAttribute('cx', (3.34 * Math.cos(a)).toFixed(3));
+          post.setAttribute('cy', (3.34 * Math.sin(a)).toFixed(3));
+          post.setAttribute('r', '0.13');
+          post.setAttribute('fill', 'var(--wood-dark)');
+          boardSvg.appendChild(post);
+        }
+        cells.forEach(function (cell, idx) {
+          var p = document.createElementNS(SVGNS, 'polygon');
+          p.setAttribute('points', polyPoints(cell.verts));
+          p.setAttribute('class', 'grid-cell ' + (cell.o === 0 ? 'cell-a' : 'cell-b'));
+          p.dataset.idx = idx;
+          boardSvg.appendChild(p);
+        });
+        /* cute grass tufts, clover and tiny flowers on the lawn (deterministic pseudo-random) */
+        var grass = document.createElementNS(SVGNS, 'g');
+        var seed = 1234567;
+        function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+        var bladeCols = ['#4e7d2e', '#5d943a', '#8fce62'];
+        for (var gi = 0; gi < 60; gi++) {
+          var gx = (rnd() * 2 - 1) * 2.85, gy = (rnd() * 2 - 1) * 2.85;
+          if (!insideHex(gx, gy)) continue;
+          var tg = document.createElementNS(SVGNS, 'g');
+          tg.setAttribute('class', 'sway');
+          tg.setAttribute('style', 'animation-delay:' + (-rnd() * 2.4).toFixed(2) + 's');
+          for (var bi = -1; bi <= 1; bi++) {
+            var blade = document.createElementNS(SVGNS, 'path');
+            var lean2 = bi * 0.055, bl2 = 0.10 + rnd() * 0.05;
+            blade.setAttribute('d', 'M' + (gx + bi * 0.05).toFixed(3) + ' ' + gy.toFixed(3) + ' q ' + lean2.toFixed(3) + ' ' + (-bl2 * 0.6).toFixed(3) + ' ' + (lean2 * 1.9).toFixed(3) + ' ' + (-bl2).toFixed(3));
+            blade.setAttribute('stroke', bladeCols[bi + 1]);
+            blade.setAttribute('stroke-width', '0.03');
+            blade.setAttribute('fill', 'none');
+            blade.setAttribute('stroke-linecap', 'round');
+            tg.appendChild(blade);
+          }
+          grass.appendChild(tg);
+          if (gi % 8 === 3) {
+            /* clover patch */
+            for (var ci2 = 0; ci2 < 3; ci2++) {
+              var leaf = document.createElementNS(SVGNS, 'circle');
+              var la = ci2 * 2.1 + 0.5;
+              leaf.setAttribute('cx', (gx + 0.17 + Math.cos(la) * 0.045).toFixed(3));
+              leaf.setAttribute('cy', (gy - 0.03 + Math.sin(la) * 0.045).toFixed(3));
+              leaf.setAttribute('r', '0.042');
+              leaf.setAttribute('fill', '#3f7a28');
+              leaf.setAttribute('opacity', '0.55');
+              grass.appendChild(leaf);
+            }
+          }
+          if (gi % 13 === 6) {
+            /* tiny flower on the lawn */
+            var fg2 = document.createElementNS(SVGNS, 'g');
+            fg2.setAttribute('class', 'sway');
+            fg2.setAttribute('style', 'animation-delay:' + (-rnd() * 2.4).toFixed(2) + 's');
+            for (var pi2 = 0; pi2 < 4; pi2++) {
+              var pa = pi2 * Math.PI / 2 + 0.4;
+              var petal2 = document.createElementNS(SVGNS, 'circle');
+              petal2.setAttribute('cx', (gx + Math.cos(pa) * 0.045).toFixed(3));
+              petal2.setAttribute('cy', (gy - 0.10 + Math.sin(pa) * 0.045).toFixed(3));
+              petal2.setAttribute('r', '0.038');
+              petal2.setAttribute('fill', '#ffffff');
+              fg2.appendChild(petal2);
+            }
+            var fctr = document.createElementNS(SVGNS, 'circle');
+            fctr.setAttribute('cx', gx.toFixed(3)); fctr.setAttribute('cy', (gy - 0.10).toFixed(3));
+            fctr.setAttribute('r', '0.03'); fctr.setAttribute('fill', '#ffb703');
+            fg2.appendChild(fctr);
+            grass.appendChild(fg2);
+          }
+        }
+        boardSvg.appendChild(grass);
+        placedLayer = document.createElementNS(SVGNS, 'g');
+        boardSvg.appendChild(placedLayer);
+        activeLayer = document.createElementNS(SVGNS, 'g');
+        boardSvg.appendChild(activeLayer);
+      }
+
+      /* union outline of a set of lattice-vertex cells -> SVG path string */
+      function outlinePath(cellVertsList) {
+        var edgeCount = new Map(), edgeDir = new Map();
+        function pk(p) { var s = pt(p[0], p[1]); return s[0].toFixed(3) + ',' + s[1].toFixed(3); }
+        cellVertsList.forEach(function (verts) {
+          for (var i = 0; i < 3; i++) {
+            var a = pk(verts[i]), b = pk(verts[(i + 1) % 3]);
+            var k = a < b ? a + '|' + b : b + '|' + a;
+            edgeCount.set(k, (edgeCount.get(k) || 0) + 1);
+            if (!edgeDir.has(k)) edgeDir.set(k, [a, b]);
+          }
+        });
+        var next = new Map();
+        edgeCount.forEach(function (cnt, k) {
+          if (cnt === 1) {
+            var ab = edgeDir.get(k);
+            if (!next.has(ab[0])) next.set(ab[0], []);
+            next.get(ab[0]).push(ab[1]);
+            if (!next.has(ab[1])) next.set(ab[1], []);
+            next.get(ab[1]).push(ab[0]);
+          }
+        });
+        var start = next.keys().next().value;
+        if (!start) return '';
+        var pts = [start], cur = start, prev = null, guard = 0;
+        while (guard++ < 200) {
+          var cands = next.get(cur) || [];
+          var nx = cands.find(function (c) { return c !== prev; });
+          if (nx === undefined) break;
+          if (nx === start) break;
+          pts.push(nx); prev = cur; cur = nx;
+        }
+        return 'M' + pts.join(' L') + ' Z';
+      }
+
+      function drawDuckFace(g, cellVertsList, side) {
+        /* the head is the cell at the far end of the long arm (local cell 2);
+           its far corner is the beak — in some orientations that corner is the
+           piece's top-left-most point, in others it rotates/flips with the piece */
+        var headVerts = cellVertsList[2].map(function (p) { return pt(p[0], p[1]); });
+        var headC = centroidOf(cellVertsList[2]);
+        var cx = 0, cy = 0;
+        cellVertsList.forEach(function (vs) { var c = centroidOf(vs); cx += c[0]; cy += c[1]; });
+        cx /= cellVertsList.length; cy /= cellVertsList.length;
+        var ink = side === 'brown' ? '#4a2408' : '#6b5320';
+        /* the real piece has NO body markings at all: no wing, no shading.
+           Only the yellow-painted head corner (beak) and one black eye dot. */
+        /* head corner (apex): the head-cell vertex farthest from the body centre.
+           On the real piece this corner itself is painted yellow as the beak. */
+        var apex = headVerts[0], ad = -1;
+        headVerts.forEach(function (v) {
+          var dd = (v[0] - cx) * (v[0] - cx) + (v[1] - cy) * (v[1] - cy);
+          if (dd > ad) { ad = dd; apex = v; }
+        });
+        /* beak: the corner wedge of the piece itself, painted yellow, cut off by
+           a straight line across the two edges running from the apex — exactly
+           like the painted corner on the wooden piece. Nothing sticks out. */
+        var others = headVerts.filter(function (v) { return v !== apex; });
+        var cut = 0.44;
+        var cA = [apex[0] + (others[0][0] - apex[0]) * cut, apex[1] + (others[0][1] - apex[1]) * cut];
+        var cB = [apex[0] + (others[1][0] - apex[0]) * cut, apex[1] + (others[1][1] - apex[1]) * cut];
+        var beak = document.createElementNS(SVGNS, 'polygon');
+        beak.setAttribute('points', [apex, cA, cB].map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(' '));
+        beak.setAttribute('fill', '#f7b731');
+        beak.setAttribute('stroke', ink);
+        beak.setAttribute('stroke-width', '0.032');
+        beak.setAttribute('stroke-linejoin', 'round');
+        g.appendChild(beak);
+        /* eye: one small black dot, balanced inside the head cell — on the
+           centre line from the beak corner to the head centre, well behind
+           the beak wedge (the wedge's cut line crosses this line at t≈0.66) */
+        var ex = apex[0] + (headC[0] - apex[0]) * 0.82;
+        var ey = apex[1] + (headC[1] - apex[1]) * 0.82;
+        var eye = document.createElementNS(SVGNS, 'circle');
+        eye.setAttribute('cx', ex.toFixed(3)); eye.setAttribute('cy', ey.toFixed(3)); eye.setAttribute('r', '0.05');
+        eye.setAttribute('fill', '#1c1206');
+        g.appendChild(eye);
+      }
+
+      function pieceGroup(kind, side, cellVertsList, extraClass) {
+        var g = document.createElementNS(SVGNS, 'g');
+        if (extraClass) g.setAttribute('class', extraClass);
+        var path = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('d', outlinePath(cellVertsList));
+        path.setAttribute('class', 'piece-shape');
+        if (kind === 'duck') {
+          path.setAttribute('fill', side === 'brown' ? 'url(#duckBrownGrad)' : 'url(#duckWhiteGrad)');
+          path.setAttribute('stroke', side === 'brown' ? 'var(--duck-brown-line)' : 'var(--duck-white-line)');
+        } else {
+          /* straw nest fills the diamond (lozenge) under the egg */
+          path.setAttribute('fill', '#e7c877');
+          path.setAttribute('stroke', '#a97e2f');
+        }
+        g.appendChild(path);
+        if (kind === 'duck') {
+          drawDuckFace(g, cellVertsList, side);
+        } else {
+          /* straw strands criss-crossing the diamond nest */
+          var c0 = centroidOf(cellVertsList[0]), c1 = centroidOf(cellVertsList[1]);
+          var mx = (c0[0] + c1[0]) / 2, my = (c0[1] + c1[1]) / 2;
+          var ux = c1[0] - c0[0], uy = c1[1] - c0[1];
+          var ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+          var qx = -uy, qy = ux;
+          var strawCols = ['#c99b3f', '#a97e2f', '#e9d188', '#b98a34'];
+          for (var si = -2; si <= 2; si++) {
+            for (var sj = 0; sj < 2; sj++) {
+              var sgn = sj === 0 ? 1 : -1;
+              var cxp = mx + qx * si * 0.10, cyp = my + qy * si * 0.10;
+              var ln = document.createElementNS(SVGNS, 'line');
+              ln.setAttribute('x1', (cxp - ux * 0.34 - qx * sgn * 0.10).toFixed(3));
+              ln.setAttribute('y1', (cyp - uy * 0.34 - qy * sgn * 0.10).toFixed(3));
+              ln.setAttribute('x2', (cxp + ux * 0.34 + qx * sgn * 0.10).toFixed(3));
+              ln.setAttribute('y2', (cyp + uy * 0.34 + qy * sgn * 0.10).toFixed(3));
+              ln.setAttribute('stroke', strawCols[(si + 2 + sj) % 4]);
+              ln.setAttribute('stroke-width', '0.045');
+              ln.setAttribute('stroke-linecap', 'round');
+              g.appendChild(ln);
+            }
+          }
+          /* the egg itself, sitting on the straw */
+          var ang = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]) * 180 / Math.PI;
+          var el = document.createElementNS(SVGNS, 'ellipse');
+          el.setAttribute('cx', mx.toFixed(3)); el.setAttribute('cy', my.toFixed(3));
+          el.setAttribute('rx', '0.46'); el.setAttribute('ry', '0.30');
+          el.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ' ' + mx.toFixed(3) + ' ' + my.toFixed(3) + ')');
+          el.setAttribute('fill', 'url(#eggGrad)');
+          el.setAttribute('stroke', '#d8c491');
+          el.setAttribute('stroke-width', '0.03');
+          g.appendChild(el);
+          var shine = document.createElementNS(SVGNS, 'ellipse');
+          shine.setAttribute('cx', (mx - 0.13).toFixed(3)); shine.setAttribute('cy', (my - 0.10).toFixed(3));
+          shine.setAttribute('rx', '0.15'); shine.setAttribute('ry', '0.075');
+          shine.setAttribute('transform', 'rotate(' + ang.toFixed(1) + ' ' + (mx - 0.13).toFixed(3) + ' ' + (my - 0.10).toFixed(3) + ')');
+          shine.setAttribute('fill', 'rgba(255,255,255,.75)');
+          g.appendChild(shine);
+        }
+        return g;
+      }
+
+      function vertsOfCells(idxs) {
+        return idxs.map(function (i) { return cells[i].verts; });
+      }
+      function renderPlaced() {
+        placedLayer.innerHTML = '';
+        state.pieces.forEach(function (piece) {
+          var g = pieceGroup(piece.kind, piece.side, vertsOfCells(piece.idxs), 'placed');
+          placedLayer.appendChild(g);
+        });
+      }
+
+      /* ================= active piece ================= */
+      var msgEl = document.getElementById('message');
+      var timerRow = document.getElementById('timerRow');
+      var timerFill = document.getElementById('timerFill');
+      var timerLabel = document.getElementById('timerLabel');
+      var controlsEl = document.getElementById('controls');
+      var flipBtn = document.getElementById('flipBtn');
+
+      function activeShape() {
+        var a = state.active;
+        return transformShape(a.kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL, a.rot, a.flip ? 1 : 0);
+      }
+      function activeIdxs() {
+        var a = state.active;
+        if (!a) return null;
+        return shapeCellIndices(activeShape(), a.tu, a.tv, state.occ);
+      }
+      function activeValid() {
+        var a = state.active;
+        if (!a) return false;
+        var idxs = activeIdxs();
+        if (!idxs) return false;
+        if (a.kind === 'egg') return eggKeepsGameGoing(idxs, state.occ, state.ducksLeft);
+        return true;
+      }
+      function activeVerts() {
+        var a = state.active;
+        return activeShape().map(function (vs) {
+          return vs.map(function (p) { return [p[0] + a.tu, p[1] + a.tv]; });
+        });
+      }
+      function renderActive() {
+        activeLayer.innerHTML = '';
+        var a = state.active;
+        if (!a) return;
+        var valid = activeValid();
+        var side = a.kind === 'duck' ? (a.flip ? 'brown' : 'white') : null;
+        var g = pieceGroup(a.kind, side, activeVerts(), 'active-piece ' + (valid ? 'active-valid' : 'active-invalid'));
+        g.querySelector('.piece-shape').setAttribute('fill-opacity', '0.94');
+        activeLayer.appendChild(g);
+        if (a.overdue) {
+          setMessage(valid ? 'そこに固定します…' : '重なっているよ！置ける場所へ動かしてね', !valid);
+        } else if (!valid) {
+          setMessage(a.kind === 'egg' ? 'そこは置けません（卵のあとにアヒルが置ける場所にしてね）' : '柵や他の駒に重なっています', true);
+        } else {
+          setMessage(playerName(state.turn) + '：ドラッグで移動／外タップで裏返し／周りをスワイプで回転（20秒以内）', false);
+        }
+      }
+
+      function setMessage(text, warn) {
+        msgEl.textContent = text;
+        msgEl.classList.toggle('warn', !!warn);
+      }
+
+      function startTimer() {
+        var a = state.active;
+        a.deadline = performance.now() + 20000;
+        a.overdue = false;
+        timerRow.classList.add('on');
+        function tick() {
+          if (state.active !== a) return;
+          var left = a.deadline - performance.now();
+          if (left <= 0) {
+            timerFill.style.width = '0%';
+            timerFill.className = 'timer-fill over';
+            timerLabel.textContent = '時間切れ！';
+            a.overdue = true;
+            if (activeValid()) { lockPiece(); return; }
+            renderActive();
+            return;
+          }
+          timerFill.style.width = (left / 200) + '%';
+          timerFill.className = 'timer-fill' + (left < 5000 ? ' low' : '');
+          timerLabel.textContent = 'あと ' + (left / 1000).toFixed(1) + ' 秒';
+          a.timerId = requestAnimationFrame(tick);
+        }
+        a.timerId = requestAnimationFrame(tick);
+      }
+      function stopTimer() {
+        var a = state.active;
+        if (a && a.timerId) cancelAnimationFrame(a.timerId);
+        timerRow.classList.remove('on');
+      }
+
+      function spawnPiece(kind) {
+        if (state.over || state.active || cpuThinking) return;
+        if (gameMode === 'solo' && state.turn === 2) return;
+        ensureAudio();
+        if (kind === 'duck' && state.ducksLeft <= 0) return;
+        if (kind === 'egg' && state.eggsLeft <= 0) return;
+        var orList = kind === 'duck' ? DUCK_OR : EGG_OR;
+        var placements = allPlacements(orList, state.occ);
+        if (kind === 'egg') {
+          placements = placements.filter(function (p) { return eggKeepsGameGoing(p, state.occ, state.ducksLeft); });
+        }
+        if (placements.length === 0) {
+          setMessage(kind === 'egg' ? '卵を置ける場所がありません' : '置ける場所がありません', true);
+          return;
+        }
+        /* choose the placement closest to the centre. A duck is searched in
+           its basic pose first — lying down with its head at the top-left
+           and the beak corner at the piece's top-left, as the real piece
+           rests — so it always appears in that pose; only when that pose
+           fits nowhere do we fall back to the closest placement in any pose. */
+        function searchClosest(shapeList) {
+          var b = null, bD = 1e9, bShape = null, bT = null;
+          for (var s = 0; s < shapeList.length; s++) {
+            for (var ci = 0; ci < cells.length; ci++) {
+              var t = translationFor(shapeList[s], ci);
+              var idxs = shapeCellIndices(shapeList[s], t[0], t[1], state.occ);
+              if (!idxs) continue;
+              if (kind === 'egg' && !eggKeepsGameGoing(idxs, state.occ, state.ducksLeft)) continue;
+              var cx = 0, cy = 0;
+              idxs.forEach(function (i) { cx += cells[i].c[0]; cy += cells[i].c[1]; });
+              cx /= idxs.length; cy /= idxs.length;
+              var d = cx * cx + cy * cy;
+              if (d < bD) { bD = d; b = idxs; bShape = shapeList[s]; bT = t; }
+            }
+          }
+          return b ? { idxs: b, shape: bShape, t: bT } : null;
+        }
+        var foundPl = kind === 'duck' ? searchClosest([DUCK_LOCAL]) : searchClosest(orList);
+        if (!foundPl && kind === 'duck') foundPl = searchClosest(orList);
+        var best = foundPl.idxs, bestShape = foundPl.shape, bestT = foundPl.t;
+        /* recover rot/flip that produces bestShape from the local shape */
+        var local = kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
+        var rot = 0, flip = false, found = false;
+        for (var f = 0; f < 2 && !found; f++) for (var r = 0; r < 6; r++) {
+          if (shapeKey(transformShape(local, r, f)) === shapeKey(bestShape)) { rot = r; flip = f === 1; found = true; break; }
+        }
+        state.active = { kind: kind, rot: rot, flip: flip, tu: bestT[0], tv: bestT[1], deadline: 0, overdue: false, timerId: 0 };
+        controlsEl.classList.add('on');
+        setCornerConfirm(true);
+        document.getElementById('gestureHint').style.display = '';
+        flipBtn.disabled = kind === 'egg';
+        flipBtn.textContent = kind === 'egg' ? '卵は裏返しなし' : '裏返す（白 ⇄ 茶）';
+        document.getElementById('pickRow').style.opacity = '0.55';
+        renderActive();
+        startTimer();
+        playQuack();
+        updateCounts();
+      }
+
+      function setCornerConfirm(show) {
+        document.getElementById('confirmTL').classList.toggle('on', !!show);
+        document.getElementById('confirmTR').classList.toggle('on', !!show);
+      }
+      function endActive() {
+        stopTimer();
+        state.active = null;
+        activeLayer.innerHTML = '';
+        controlsEl.classList.remove('on');
+        setCornerConfirm(false);
+        document.getElementById('gestureHint').style.display = 'none';
+        document.getElementById('pickRow').style.opacity = '';
+      }
+
+      function lockPiece() {
+        var a = state.active;
+        if (!a || !activeValid()) return;
+        var idxs = activeIdxs();
+        var piece = {
+          kind: a.kind,
+          side: a.kind === 'duck' ? (a.flip ? 'brown' : 'white') : null,
+          idxs: idxs,
+          player: state.turn
+        };
+        idxs.forEach(function (i) { state.occ.set(i, piece); });
+        state.pieces.push(piece);
+        if (a.kind === 'duck') state.ducksLeft--; else state.eggsLeft--;
+        endActive();
+        playGwaa();
+        renderPlaced();
+        renderTray();
+        state.turn = state.turn === 1 ? 2 : 1;
+        updateTurnUI();
+        updateCounts();
+        /* next player loses if no duck can be placed */
+        if (!anyDuckPlacement(state.occ, state.ducksLeft)) {
+          state.over = true;
+          var winner = state.turn === 1 ? 2 : 1;
+          document.getElementById('winnerText').textContent = playerName(winner) + ' の勝ち！';
+          document.getElementById('winnerSub').textContent = playerName(state.turn) + ' はアヒルを置けなくなりました';
+          document.getElementById('overlay').classList.add('on');
+          setMessage('ゲーム終了！ ' + playerName(winner) + ' の勝ちです', false);
+          updateCounts();
+        } else if (gameMode === 'solo' && state.turn === 2) {
+          runCpuTurn();
+        } else {
+          setMessage(playerName(state.turn) + ' の番です。駒を選んでください', false);
+        }
+      }
+
+      /* ================= drag / swipe ================= */
+      var drag = null;
+      function svgPoint(evt) {
+        var rect = boardSvg.getBoundingClientRect();
+        var x = (evt.clientX - rect.left) / rect.width * 9.4 - 4.7;
+        var y = (evt.clientY - rect.top) / rect.height * 8.34 - 4.17;
+        return [x, y];
+      }
+      function pointInTri(x, y, vs) {
+        function sign(ax, ay, bx, by, cx, cy) { return (ax - cx) * (by - cy) - (bx - cx) * (ay - cy); }
+        var d1 = sign(x, y, vs[0][0], vs[0][1], vs[1][0], vs[1][1]);
+        var d2 = sign(x, y, vs[1][0], vs[1][1], vs[2][0], vs[2][1]);
+        var d3 = sign(x, y, vs[2][0], vs[2][1], vs[0][0], vs[0][1]);
+        var neg = (d1 < -1e-9) || (d2 < -1e-9) || (d3 < -1e-9);
+        var pos = (d1 > 1e-9) || (d2 > 1e-9) || (d3 > 1e-9);
+        return !(neg && pos);
+      }
+      function toLattice(x, y) {
+        var v = y / H;
+        var u = x - v * 0.5;
+        return [u, v];
+      }
+      function activeCenterSvg() {
+        var vs = activeVerts();
+        var cx = 0, cy = 0, n = 0;
+        vs.forEach(function (cell) { var c = centroidOf(cell); cx += c[0]; cy += c[1]; n++; });
+        return [cx / n, cy / n];
+      }
+      function flipActive() {
+        var a = state.active;
+        if (!a || state.over) return;
+        ensureAudio();
+        if (a.kind === 'duck') {
+          a.flip = !a.flip;
+          playQuack();
+          renderActive();
+          if (a.overdue && activeValid()) lockPiece();
+        } else {
+          rotateActive(1);
+        }
+      }
+      boardSvg.addEventListener('pointerdown', function (evt) {
+        ensureAudio();
+        var a = state.active;
+        if (!a || state.over || cpuThinking) return;
+        if (gameMode === 'solo' && state.turn === 2) return;
+        evt.preventDefault();
+        boardSvg.setPointerCapture(evt.pointerId);
+        var sp = svgPoint(evt);
+        /* "grabbed the piece" is tested against the piece's drawn shape,
+           NOT against valid board cells: activeIdxs() is null whenever the
+           piece overlaps another piece or sticks out of the fence, so the
+           old test made every touch on an invalidly-placed piece fall into
+           orbit/flip mode — the piece could then only spin in place and
+           could never be dragged back inside. Testing the actual triangles
+           lets the player grab the piece wherever it currently lies. */
+        var inside = false;
+        var pverts = activeVerts();
+        for (var vi = 0; vi < pverts.length; vi++) {
+          var tri = pverts[vi].map(function (p) { return pt(p[0], p[1]); });
+          if (pointInTri(sp[0], sp[1], tri)) { inside = true; break; }
+        }
+        var lp = toLattice(sp[0], sp[1]);
+        var shape = activeShape();
+        var hc = [0, 0];
+        shape[0].forEach(function (p) { hc[0] += p[0] / 3; hc[1] += p[1] / 3; });
+        hc = [hc[0] + a.tu, hc[1] + a.tv];
+        var ctr = activeCenterSvg();
+        drag = {
+          mode: inside ? 'move' : 'orbit',
+          du: lp[0] - hc[0], dv: lp[1] - hc[1],
+          lastQuack: 0,
+          startX: evt.clientX, startY: evt.clientY, startT: performance.now(),
+          cx: ctr[0], cy: ctr[1],
+          prevAng: Math.atan2(sp[1] - ctr[1], sp[0] - ctr[0]),
+          accum: 0
+        };
+      });
+      boardSvg.addEventListener('pointermove', function (evt) {
+        if (!drag || !state.active) return;
+        var a = state.active;
+        var sp = svgPoint(evt);
+        if (drag.mode === 'orbit') {
+          /* circular swipe around the piece rotates it */
+          var ang = Math.atan2(sp[1] - drag.cy, sp[0] - drag.cx);
+          var d = ang - drag.prevAng;
+          while (d > Math.PI) d -= Math.PI * 2;
+          while (d < -Math.PI) d += Math.PI * 2;
+          drag.prevAng = ang;
+          drag.accum += d;
+          if (drag.accum > 1.0) { drag.accum = 0; rotateActive(1); }
+          else if (drag.accum < -1.0) { drag.accum = 0; rotateActive(-1); }
+          return;
+        }
+        var lp = toLattice(sp[0], sp[1]);
+        var shape = activeShape();
+        var hc = [0, 0];
+        shape[0].forEach(function (p) { hc[0] += p[0] / 3; hc[1] += p[1] / 3; });
+        var tu = Math.round(lp[0] - drag.du - hc[0]);
+        var tv = Math.round(lp[1] - drag.dv - hc[1]);
+        if (tu !== a.tu || tv !== a.tv) {
+          a.tu = tu; a.tv = tv;
+          afterMove();
+        }
+      });
+      function endDrag(evt) {
+        if (drag && drag.mode === 'orbit' && evt && evt.type === 'pointerup') {
+          var moved = Math.hypot(evt.clientX - drag.startX, evt.clientY - drag.startY);
+          var dt = performance.now() - drag.startT;
+          /* quick tap outside the piece flips it */
+          if (moved < 14 && dt < 350 && Math.abs(drag.accum) < 0.3) flipActive();
+        }
+        drag = null;
+      }
+      boardSvg.addEventListener('pointerup', endDrag);
+      boardSvg.addEventListener('pointercancel', endDrag);
+
+      function afterMove() {
+        renderActive();
+        var now = performance.now();
+        if (!drag || now - drag.lastQuack > 90) {
+          playQuack();
+          if (drag) drag.lastQuack = now;
+        } else {
+          playQuack();
+        }
+        if (state.active && state.active.overdue && activeValid()) lockPiece();
+      }
+
+      /* ================= controls ================= */
+      function rotateActive(dir) {
+        var a = state.active;
+        if (!a || state.over) return;
+        ensureAudio();
+        a.rot = (a.rot + dir + 6) % 6;
+        playQuack();
+        renderActive();
+        if (a.overdue && activeValid()) lockPiece();
+      }
+      document.getElementById('rotLBtn').addEventListener('click', function () { rotateActive(-1); });
+      document.getElementById('rotRBtn').addEventListener('click', function () { rotateActive(1); });
+      flipBtn.addEventListener('click', function () {
+        var a = state.active;
+        if (!a || a.kind !== 'duck') return;
+        flipActive();
+      });
+      function tryConfirm() {
+        ensureAudio();
+        if (!state.active) return;
+        if (activeValid()) { lockPiece(); }
+        else {
+          var w = document.getElementById('boardWrap');
+          w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+          setMessage('そこには固定できません。置ける場所へ動かしてね', true);
+        }
+      }
+      document.getElementById('confirmBtn').addEventListener('click', tryConfirm);
+      document.getElementById('confirmTL').addEventListener('click', tryConfirm);
+      document.getElementById('confirmTR').addEventListener('click', tryConfirm);
+      document.getElementById('cancelBtn').addEventListener('click', function () {
+        if (!state.active) return;
+        endActive();
+        setMessage(playerName(state.turn) + ' の番です。駒を選んでください', false);
+        updateCounts();
+      });
+      document.getElementById('pickDuckBtn').addEventListener('click', function () { spawnPiece('duck'); });
+      document.getElementById('pickEggBtn').addEventListener('click', function () { spawnPiece('egg'); });
+
+      function resetGame() {
+        if (cpuTimerId) { clearTimeout(cpuTimerId); cpuTimerId = 0; }
+        cpuThinking = false;
+        if (state && state.active) stopTimer();
+        state = freshState();
+        document.getElementById('overlay').classList.remove('on');
+        endActiveSilent();
+        renderPlaced();
+        renderTray();
+        updateTurnUI();
+        updateCounts();
+        setMessage(playerName(1) + ' の番です。駒を選んでください', false);
+      }
+      function endActiveSilent() {
+        state.active = null;
+        activeLayer.innerHTML = '';
+        controlsEl.classList.remove('on');
+        setCornerConfirm(false);
+        document.getElementById('gestureHint').style.display = 'none';
+        timerRow.classList.remove('on');
+        document.getElementById('pickRow').style.opacity = '';
+      }
+      document.getElementById('restartBtn').addEventListener('click', resetGame);
+      document.getElementById('againBtn').addEventListener('click', resetGame);
+      document.getElementById('soundBtn').addEventListener('click', function () {
+        soundOn = !soundOn;
+        this.textContent = soundOn ? '音：オン' : '音：オフ';
+        if (soundOn) { ensureAudio(); startBgm(); playQuack(); }
+        else stopBgm();
+      });
+      document.addEventListener('keydown', function (evt) {
+        if (!state.active || state.over) return;
+        if (evt.key === 'r' || evt.key === 'R') rotateActive(1);
+        else if (evt.key === 'f' || evt.key === 'F') flipBtn.click();
+        else if (evt.key === 'Enter') document.getElementById('confirmBtn').click();
+      });
+
+      /* ================= HUD ================= */
+      function updateTurnUI() {
+        var pill = document.getElementById('turnPill');
+        pill.className = 'turn-pill p' + state.turn;
+        document.getElementById('turnText').textContent = playerName(state.turn) + ' の番';
+      }
+      function updateCounts() {
+        document.getElementById('duckCount').textContent = state.ducksLeft;
+        document.getElementById('eggCount').textContent = state.eggsLeft;
+        var cpuTurn = gameMode === 'solo' && state.turn === 2;
+        document.getElementById('pickDuckBtn').disabled = !!state.active || state.ducksLeft <= 0 || state.over || cpuThinking || cpuTurn;
+        document.getElementById('pickEggBtn').disabled = !!state.active || state.eggsLeft <= 0 || state.over || cpuThinking || cpuTurn;
+      }
+      /* illustration for the big pick buttons (same drawing as the board pieces) */
+      function pieceArtSVG(kind) {
+        var local = kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
+        var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+        local.forEach(function (vs) {
+          vs.forEach(function (p) {
+            var s = pt(p[0], p[1]);
+            if (s[0] < minx) minx = s[0];
+            if (s[1] < miny) miny = s[1];
+            if (s[0] > maxx) maxx = s[0];
+            if (s[1] > maxy) maxy = s[1];
+          });
+        });
+        var pad = 0.42;
+        var svg = document.createElementNS(SVGNS, 'svg');
+        svg.setAttribute('viewBox', (minx - pad).toFixed(2) + ' ' + (miny - pad).toFixed(2) + ' ' + (maxx - minx + pad * 2).toFixed(2) + ' ' + (maxy - miny + pad * 2).toFixed(2));
+        svg.setAttribute('aria-hidden', 'true');
+        svg.appendChild(pieceGroup(kind, kind === 'duck' ? 'white' : null, local, ''));
+        return svg;
+      }
+      function renderTray() {
+        updateCounts();
+      }
+
+      /* ================= mode buttons ================= */
+      function setMode(m) {
+        gameMode = m;
+        document.getElementById('modeTwoBtn').classList.toggle('on', m === 'two');
+        document.getElementById('modeSoloBtn').classList.toggle('on', m === 'solo');
+        document.getElementById('diffWrap').classList.toggle('on', m === 'solo');
+        resetGame();
+      }
+      document.getElementById('modeTwoBtn').addEventListener('click', function () { setMode('two'); });
+      document.getElementById('modeSoloBtn').addEventListener('click', function () { setMode('solo'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.diff-btn'), function (b) {
+        b.addEventListener('click', function () {
+          difficulty = b.dataset.diff;
+          Array.prototype.forEach.call(document.querySelectorAll('.diff-btn'), function (x) { x.classList.toggle('on', x === b); });
+          if (gameMode === 'solo') resetGame();
+        });
+      });
+
+      /* ================= init ================= */
+      /* unlock audio on the very first tap/click anywhere: browsers keep a
+         fresh AudioContext suspended until a user gesture, and some game
+         paths (CPU turns, timers) run outside gestures */
+      document.addEventListener('pointerdown', ensureAudio, true);
+      document.addEventListener('touchend', ensureAudio, true);
+      document.addEventListener('click', ensureAudio, true);
+      document.addEventListener('keydown', ensureAudio, true);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) ensureAudio(); });
+      state = freshState();
+      buildBoard();
+      document.getElementById('pickDuckArt').appendChild(pieceArtSVG('duck'));
+      document.getElementById('pickEggArt').appendChild(pieceArtSVG('egg'));
+      renderPlaced();
+      renderTray();
+      updateTurnUI();
+      updateCounts();
+
+      /* ================= play counter (のべ人数) =================
+         Count once per page open via Supabase RPC ducks_hit, which
+         increments and returns the new total. The in-memory guard
+         prevents double-counting if this init ever re-runs in the
+         same session. On failure the placeholder "―" stays. */
+      var ducksHitCalled = false;
+      (function loadPlayCount() {
+        if (ducksHitCalled) return;
+        ducksHitCalled = true;
+        var el = document.getElementById('playCount');
+        if (!el || typeof fetch !== 'function') return;
+        var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Y2x6YXZpcHV5bnJwYXFheGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODk2NzIsImV4cCI6MjExMTk2NTY3Mn0.GwrsPCGrNlZVSmiT2WVqwu2qpRjnQ5J7ogKU0xf4stQ';
+        fetch('https://dyclzavipuynrpaqaxje.supabase.co/rest/v1/rpc/app_hit', {
+          method: 'POST',
+          headers: {
+            'apikey': ANON_KEY,
+            'Authorization': 'Bearer ' + ANON_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ p_app: 'ducks' })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('counter ' + res.status);
+          return res.json();
+        }).then(function (data) {
+          var n = null;
+          if (typeof data === 'number') n = data;
+          else if (Array.isArray(data) && data.length && typeof data[0] === 'number') n = data[0];
+          else if (data && typeof data === 'object') {
+            var vals = Object.values(data);
+            if (vals.length && typeof vals[0] === 'number') n = vals[0];
+          }
+          if (n === null || !isFinite(n)) return;
+          el.innerHTML = '🦆 <strong>' + Number(n).toLocaleString('ja-JP') + '</strong> 人が遊んだよ（のべ）';
+        }).catch(function () {
+          /* keep the "―" placeholder on failure */
+        });
+      })();
+    </script>
+  </body>
+</html>
