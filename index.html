@@ -60,6 +60,13 @@
         }
       }
       html, body { margin: 0; padding: 0; }
+      /* 駒を掴んでいる間だけ付く画面ロック（離すと外れる）。
+         body の固定は JS 側でスクロール位置を保ったまま行う */
+      html.drag-lock, html.drag-lock body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      body.drag-lock { touch-action: none; }
       body {
         background: var(--bg);
         color: var(--ink);
@@ -193,6 +200,22 @@
         user-select: none;
         -webkit-user-select: none;
       }
+      /* 盤面まわり（余白・👍🏻ボタン・駒の絵の上）から掴んでも
+         ブラウザのスクロール／ピンチズームに持っていかれないように。
+         SVG の子要素や重なるボタンがタッチ対象になっても効かせる */
+      .board-wrap, .board-wrap * {
+        touch-action: none;
+        -webkit-touch-callout: none;
+      }
+      .board-wrap {
+        user-select: none;
+        -webkit-user-select: none;
+        overscroll-behavior: none;
+      }
+      /* ボタン類はダブルタップズームだけ止める（タップ操作はそのまま） */
+      .confirm-corner { touch-action: none; }
+      .pick-btn, .controls .btn,
+      .mode-btn, .sub-controls .btn, .online-row .btn, .online-bar .btn { touch-action: manipulation; }
       /* 👍🏻 confirm buttons on the board's top-left / top-right corners,
          shown only while a piece is being placed */
       .confirm-corner {
@@ -1776,6 +1799,122 @@
 
       /* ================= drag / swipe ================= */
       var drag = null;
+      /* 駒を掴んだら画面ロック: ページのスクロール・引っ張り更新・
+         ピンチズームで画面が動かないよう、掴んだ指が離れるまで
+         body を今のスクロール位置のまま固定する。タイマーで駒が
+         固定されたり、もう一方の指で決定／やめるを押したりしても、
+         ロックは掴んだ指を離すまで保ち、離した時点で元の位置へ戻す */
+      var screenLock = null;
+      function lockScreenForDrag(pointerId) {
+        if (screenLock) return;
+        var y = 0, x = 0;
+        try {
+          y = window.scrollY || window.pageYOffset || 0;
+          x = window.scrollX || window.pageXOffset || 0;
+        } catch (e) {}
+        var body = document.body || null;
+        var prev = null;
+        if (body && body.style) {
+          prev = {
+            position: body.style.position || '', top: body.style.top || '',
+            left: body.style.left || '', right: body.style.right || '',
+            width: body.style.width || '', overflow: body.style.overflow || '',
+            paddingRight: body.style.paddingRight || ''
+          };
+          /* スクロールバーが消える分だけ右に余白を足し、盤面が横へ跳ねないように */
+          var barW = 0;
+          try {
+            if (document.documentElement && window.innerWidth) {
+              barW = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+            }
+          } catch (e) {}
+          body.style.position = 'fixed';
+          body.style.top = (-y) + 'px';
+          body.style.left = '0';
+          body.style.right = '0';
+          body.style.width = '100%';
+          body.style.overflow = 'hidden';
+          if (barW) body.style.paddingRight = barW + 'px';
+        }
+        if (document.documentElement && document.documentElement.classList) {
+          document.documentElement.classList.add('drag-lock');
+        }
+        if (body && body.classList) body.classList.add('drag-lock');
+        screenLock = { pointerId: pointerId, scrollX: x, scrollY: y, prev: prev };
+      }
+      function unlockScreenForDrag(pointerId) {
+        if (!screenLock) return;
+        if (pointerId !== undefined && pointerId !== null
+            && screenLock.pointerId !== pointerId) return;
+        var lock = screenLock;
+        screenLock = null;
+        var body = document.body || null;
+        if (document.documentElement && document.documentElement.classList) {
+          document.documentElement.classList.remove('drag-lock');
+        }
+        if (body && body.classList) body.classList.remove('drag-lock');
+        if (body && body.style && lock.prev) {
+          body.style.position = lock.prev.position;
+          body.style.top = lock.prev.top;
+          body.style.left = lock.prev.left;
+          body.style.right = lock.prev.right;
+          body.style.width = lock.prev.width;
+          body.style.overflow = lock.prev.overflow;
+          body.style.paddingRight = lock.prev.paddingRight;
+        }
+        try { if (window.scrollTo) window.scrollTo(lock.scrollX || 0, lock.scrollY); } catch (e) {}
+      }
+      function cancelDragAndUnlock() {
+        if (drag) {
+          try {
+            if (boardSvg.hasPointerCapture && boardSvg.hasPointerCapture(drag.pointerId)) {
+              boardSvg.releasePointerCapture(drag.pointerId);
+            }
+          } catch (e) {}
+        }
+        drag = null;
+        unlockScreenForDrag(null);
+      }
+      /* 掴んだ駒そのものだけを動かす。掴んだまま決定・タイマー固定・
+         やめる等で次の駒（CPU・相手・次の人）に差し替わったら、
+         置きっぱなしの旧い指では新しい駒を動かさない・裏返さない。
+         ロック自体は指を離すまで保つ */
+      function dragOwnsActive() {
+        return !!(drag && state.active && !state.active.remote
+          && state.active.seq === drag.pieceSeq
+          && !(gameMode === 'solo' && state.turn === 2)
+          && !(gameMode === 'online' && state.turn !== mySeat));
+      }
+      /* 掴んだまま回転・裏返しボタンを使った直後に指が少し動いても
+         駒が跳ばないよう、掴み位置のずれを今の形で測り直す */
+      function rebaseDrag() {
+        if (!drag || drag.mode !== 'move' || !dragOwnsActive()) return;
+        var a = state.active;
+        var sp = svgPoint({ clientX: drag.lastX, clientY: drag.lastY });
+        var lp = toLattice(sp[0], sp[1]);
+        var shape = activeShape();
+        var hc = [0, 0];
+        shape[0].forEach(function (pt2) { hc[0] += pt2[0] / 3; hc[1] += pt2[1] / 3; });
+        drag.du = lp[0] - hc[0] - a.tu;
+        drag.dv = lp[1] - hc[1] - a.tv;
+      }
+      /* ロック中のタッチ移動・ピンチ・ホイールはブラウザに渡さない。
+         二本目の指のタップ（👍🏻決定など）は止めないよう touchstart は触らない */
+      document.addEventListener('touchmove', function (evt) {
+        if (screenLock && evt.cancelable !== false) evt.preventDefault();
+      }, { passive: false });
+      document.addEventListener('gesturestart', function (evt) {
+        if (screenLock) evt.preventDefault();
+      }, { passive: false });
+      document.addEventListener('wheel', function (evt) {
+        if (screenLock && evt.cancelable !== false) evt.preventDefault();
+      }, { passive: false });
+      /* 指を離した合図が届かないまま画面が固まらないよう、
+         ウィンドウが非アクティブになったらロックを外す */
+      if (window.addEventListener) window.addEventListener('blur', cancelDragAndUnlock);
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) cancelDragAndUnlock();
+      });
       function svgPoint(evt) {
         var rect = boardSvg.getBoundingClientRect();
         var x = (evt.clientX - rect.left) / rect.width * 9.4 - 4.7;
@@ -1820,20 +1959,28 @@
           a.tu = ft[0]; a.tv = ft[1];
           playQuack();
           renderActive();
+          rebaseDrag();
           scheduleActiveSync();
           if (a.overdue && activeValid()) lockPiece();
         } else {
           rotateActive(1);
         }
       }
+      boardSvg.addEventListener('contextmenu', function (evt) { evt.preventDefault(); });
       boardSvg.addEventListener('pointerdown', function (evt) {
         ensureAudio();
+        /* 掴んでいる間の二本目の指・右クリックでは掴み直さない
+           （二本目の指で盤面を触ってもピンチやスクロールにしない） */
+        if (drag || screenLock) { evt.preventDefault(); return; }
+        if (evt.isPrimary === false) { evt.preventDefault(); return; }
+        if (evt.button !== undefined && evt.button !== null && evt.button > 0) return;
         var a = state.active;
         if (!a || a.remote || state.over || cpuThinking) return;
         if (gameMode === 'solo' && state.turn === 2) return;
         if (gameMode === 'online' && state.turn !== mySeat) return;
         evt.preventDefault();
-        boardSvg.setPointerCapture(evt.pointerId);
+        lockScreenForDrag(evt.pointerId);
+        try { boardSvg.setPointerCapture(evt.pointerId); } catch (e) {}
         var sp = svgPoint(evt);
         /* "grabbed the piece" is tested against the piece's drawn shape,
            NOT against valid board cells: activeIdxs() is null whenever the
@@ -1855,6 +2002,9 @@
         hc = [hc[0] + a.tu, hc[1] + a.tv];
         var ctr = activeCenterSvg();
         drag = {
+          pointerId: evt.pointerId,
+          pieceSeq: a.seq,
+          lastX: evt.clientX, lastY: evt.clientY,
           mode: inside ? 'move' : 'orbit',
           du: lp[0] - hc[0], dv: lp[1] - hc[1],
           lastQuack: 0,
@@ -1865,7 +2015,10 @@
         };
       });
       boardSvg.addEventListener('pointermove', function (evt) {
-        if (!drag || !state.active) return;
+        if (!drag || evt.pointerId !== drag.pointerId) return;
+        evt.preventDefault();
+        drag.lastX = evt.clientX; drag.lastY = evt.clientY;
+        if (!dragOwnsActive()) return;
         var a = state.active;
         var sp = svgPoint(evt);
         if (drag.mode === 'orbit') {
@@ -1906,16 +2059,37 @@
         }
       });
       function endDrag(evt) {
-        if (drag && drag.mode === 'orbit' && evt && evt.type === 'pointerup') {
-          var moved = Math.hypot(evt.clientX - drag.startX, evt.clientY - drag.startY);
-          var dt = performance.now() - drag.startT;
-          /* quick tap outside the piece flips it */
-          if (moved < 14 && dt < 350 && Math.abs(drag.accum) < 0.3) flipActive();
-        }
+        if (!drag) { unlockScreenForDrag(evt && evt.pointerId); return; }
+        if (evt && evt.pointerId !== undefined && evt.pointerId !== drag.pointerId) return;
+        var finished = drag;
         drag = null;
+        if (finished.mode === 'orbit' && evt && evt.type === 'pointerup'
+            && state.active && !state.active.remote && state.active.seq === finished.pieceSeq) {
+          var moved = Math.hypot(evt.clientX - finished.startX, evt.clientY - finished.startY);
+          var dt = performance.now() - finished.startT;
+          /* quick tap outside the piece flips it */
+          if (moved < 14 && dt < 350 && Math.abs(finished.accum) < 0.3) flipActive();
+        }
+        try {
+          if (boardSvg.hasPointerCapture && boardSvg.hasPointerCapture(finished.pointerId)) {
+            boardSvg.releasePointerCapture(finished.pointerId);
+          }
+        } catch (e) {}
+        unlockScreenForDrag(finished.pointerId);
       }
       boardSvg.addEventListener('pointerup', endDrag);
       boardSvg.addEventListener('pointercancel', endDrag);
+      /* pointer capture が効かない環境（マウス／ペン）で盤外で離しても
+         ロックが固着しないよう、window 側でも離した合図を受ける。
+         盤上で離した場合は二重に来るが、2回目は無害 */
+      if (window.addEventListener) {
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+      }
+      boardSvg.addEventListener('lostpointercapture', function (evt) {
+        if (drag && evt.pointerId === drag.pointerId) drag = null;
+        unlockScreenForDrag(evt.pointerId);
+      });
 
       function afterMove() {
         renderActive();
@@ -1951,6 +2125,7 @@
         a.tu = rt[0]; a.tv = rt[1];
         playQuack();
         renderActive();
+        rebaseDrag();
         scheduleActiveSync();
         if (a.overdue && activeValid()) lockPiece();
       }
@@ -2990,7 +3165,9 @@
           _flushWrites: function () { return writeChain; },
           _stopPolling: stopPolling,
           _enterStart: enterStart,
-          _startEntered: function () { return startEntered; }
+          _startEntered: function () { return startEntered; },
+          _isScreenLocked: function () { return !!screenLock; },
+          _dragPointerId: function () { return drag ? drag.pointerId : null; }
         };
       }
     </script>
