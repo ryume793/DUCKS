@@ -325,6 +325,36 @@
         font-weight: 800;
         color: var(--ink);
       }
+      /* ---------- online ---------- */
+      .online-panel {
+        background: var(--panel);
+        border: 2px solid var(--panel-line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 12px 14px;
+        margin: 0 0 10px;
+      }
+      .online-panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
+      .online-panel .hint { font-size: .85rem; font-weight: 700; color: var(--ink-soft); margin: 8px 0 4px; }
+      .online-panel input[type="text"] {
+        font: inherit; font-weight: 700; color: var(--ink);
+        background: var(--bg); border: 2px solid var(--panel-line);
+        border-radius: 12px; padding: 9px 12px; width: 100%;
+        min-height: 2.75rem;
+      }
+      .online-panel input.code { text-align: center; font-size: 1.3rem; letter-spacing: .35em; }
+      .online-row { display: flex; gap: 8px; margin-top: 8px; }
+      .online-row .btn { flex: 1; }
+      #lobbyCode { font-size: 2.6rem; font-weight: 800; letter-spacing: .3em; text-align: center; line-height: 1.2; }
+      .lobby-player { display: flex; align-items: center; gap: 8px; font-weight: 800; padding: 5px 2px; }
+      .online-bar {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        background: var(--panel); border: 2px solid var(--panel-line);
+        border-radius: 14px; padding: 6px 10px; margin: 0 0 10px;
+        font-weight: 800; font-size: .9rem;
+      }
+      .online-bar span { flex: 1; min-width: 0; }
+      .online-bar .btn { padding: 6px 10px; font-size: .85rem; }
       /* ---------- game over overlay ---------- */
       .overlay {
         position: absolute;
@@ -362,11 +392,46 @@
       <div class="mode-bar" role="group" aria-label="モード選択">
         <button class="mode-btn on" id="modeTwoBtn" type="button">2人で対戦</button>
         <button class="mode-btn" id="modeSoloBtn" type="button">1人で遊ぶ</button>
+        <button class="mode-btn" id="modeOnlineBtn" type="button">🌐 オンライン対戦</button>
         <span class="diff-wrap" id="diffWrap"><span>強さ</span>
           <button class="mode-btn diff-btn on" data-diff="easy" type="button">かんたん</button>
           <button class="mode-btn diff-btn" data-diff="normal" type="button">ふつう</button>
           <button class="mode-btn diff-btn" data-diff="hard" type="button">むつかしい</button>
         </span>
+      </div>
+      <div class="online-panel" id="onlinePanel" style="display:none">
+        <h2>🌐 オンライン対戦（2人）</h2>
+        <div class="hint">あなたの名前（8文字まで）</div>
+        <input type="text" id="nameInput" maxlength="8" placeholder="なまえ">
+        <div class="online-row">
+          <button class="btn primary" id="createRoomBtn" type="button" style="grid-column:auto">🏠 部屋を作る</button>
+        </div>
+        <div class="hint">― または、部屋コード（100〜999）で入る ―</div>
+        <input type="text" id="codeInput" class="code" maxlength="3" inputmode="numeric" placeholder="123">
+        <div class="online-row">
+          <button class="btn" id="joinRoomBtn" type="button">🚪 部屋に入る</button>
+        </div>
+        <div class="hint" id="onlineMsg"></div>
+      </div>
+      <div class="online-panel" id="lobbyPanel" style="display:none">
+        <h2>🏠 まちあわせ</h2>
+        <div class="hint" style="text-align:center">部屋コード</div>
+        <div id="lobbyCode">---</div>
+        <div class="hint" id="lobbyInfo"></div>
+        <div id="lobbyPlayers"></div>
+        <div class="online-row">
+          <button class="btn primary" id="lobbyStartBtn" type="button" style="grid-column:auto">▶ みんなそろった！開始</button>
+        </div>
+        <div class="online-row">
+          <button class="btn" id="inviteBtn" type="button">🔗 招待リンクをコピー</button>
+          <button class="btn" id="lobbyLeaveBtn" type="button">🚪 やめる</button>
+        </div>
+        <div class="hint" id="lobbyMsg"></div>
+      </div>
+      <div class="online-bar" id="onlineBar" style="display:none">
+        <span id="onlineBarText"></span>
+        <button class="btn" id="onlineInviteBtn" type="button">🔗 招待リンクをコピー</button>
+        <button class="btn" id="onlineLeaveBtn" type="button">🚪 退室</button>
       </div>
       <div class="statusbar">
         <span class="turn-pill p1" id="turnPill"><span class="turn-dot"></span><span id="turnText">1P の番</span></span>
@@ -397,6 +462,7 @@
             <p class="big" id="winnerText">1P の勝ち！</p>
             <p class="sub" id="winnerSub">相手はアヒルを置けなくなりました</p>
             <button class="btn primary" id="againBtn" type="button">もう一度遊ぶ</button>
+            <button class="btn" id="overlayLeaveBtn" type="button" style="display:none;width:100%;margin-top:8px">🚪 部屋を出る</button>
           </div>
         </div>
       </div>
@@ -430,6 +496,7 @@
           <li>直感操作：駒はドラッグで移動。駒の<b>外をタップ</b>するとひっくり返ります（白⇄茶）。駒の<b>まわりを指で円を描くようにスワイプ</b>すると、その方向に回転します。ボタン操作も今まで通り使えます。</li>
           <li>駒は柵の中だけで動かせます。柵の外へは出ないので、画面の外に消えて戻せなくなることはありません。柵の際で回転・裏返しをすると、はみ出さないよう少し内側へ寄って回ります。</li>
           <li>20秒たつと「グワー」と鳴いて、その場所・その向きで固定されます。他の駒に重なる場所では固定されません（置ける場所へ動かしてください）。20秒待たなくても、「ここに決定！」ボタンか、盤の左上・右上に出る👍🏻ボタンで、その場で決定できます。</li>
+          <li>「🌐 オンライン対戦」では、部屋を作ってコード（100〜999）か招待リンクを友だちに送ると、離れた2人で対戦できます。調整中の駒と20秒タイマーは相手にも見えます。再戦は部屋主が押すと始まり、先手が交代します。部屋は15分無操作で期限切れになります。</li>
           <li>「1人で遊ぶ」ではコンピュータが相手をします。強さは「かんたん／ふつう／むつかしい」から選べます（あなたが1Pです）。</li>
           <li>一度置いた駒は動かせません。自分の番にアヒルを置けなくなった人の負けです。</li>
           <li>「音：オン」のときは、原っぱのBGMとアヒルの鳴き声が流れます（はじめのタップで流れ始めます）。</li>
@@ -583,26 +650,36 @@
         }
         return null;
       }
+      /* 配置の列挙は格子平行移動を全て試す。translationFor で駒の先頭セルを
+         盤セルに合わせる方法だと、先頭セルの向きが合わない配置を取りこぼす
+         （卵で6配置、アヒルでもドラッグで到達できる配置の一部）ため、
+         終局判定・CPU・オンライン検証が実際の到達可能配置とずれてしまう。 */
+      var placementListCache = new Map();
       function allPlacements(orList, occ) {
-        var res = [];
-        for (var s = 0; s < orList.length; s++) {
-          for (var ci = 0; ci < cells.length; ci++) {
-            var t = translationFor(orList[s], ci);
-            var idxs = shapeCellIndices(orList[s], t[0], t[1], occ);
-            if (idxs) res.push(idxs);
+        var full = placementListCache.get(orList);
+        if (!full) {
+          full = [];
+          var seen = new Set();
+          for (var s = 0; s < orList.length; s++) {
+            for (var tu = -6; tu <= 6; tu++) for (var tv = -6; tv <= 6; tv++) {
+              var idxs = shapeCellIndices(orList[s], tu, tv, null);
+              if (!idxs) continue;
+              var key = idxs.slice().sort(function (a, b) { return a - b; }).join(',');
+              if (seen.has(key)) continue;
+              seen.add(key);
+              full.push(idxs);
+            }
           }
+          placementListCache.set(orList, full);
         }
-        return res;
+        if (!occ) return full.map(function (p) { return p.slice(); });
+        return full.filter(function (p) {
+          return p.every(function (i) { return !occ.has(i); });
+        }).map(function (p) { return p.slice(); });
       }
       function anyDuckPlacement(occ, ducksLeft) {
         if (ducksLeft <= 0) return false;
-        for (var s = 0; s < DUCK_OR.length; s++) {
-          for (var ci = 0; ci < cells.length; ci++) {
-            var t = translationFor(DUCK_OR[s], ci);
-            if (shapeCellIndices(DUCK_OR[s], t[0], t[1], occ)) return true;
-          }
-        }
-        return false;
+        return allPlacements(DUCK_OR, occ).length > 0;
       }
       /* egg is legal at idxs only if a duck can still be placed afterwards */
       function eggKeepsGameGoing(idxs, occ, ducksLeft) {
@@ -864,35 +941,40 @@
       var cpuTimerId = 0;
       function playerName(pl) {
         if (gameMode === 'solo') return pl === 1 ? 'あなた' : 'コンピュータ';
+        if (gameMode === 'online' && typeof onlineG !== 'undefined' && onlineG
+          && onlineG.players && onlineG.players[pl - 1]) return onlineG.players[pl - 1].name;
         return pl + 'P';
       }
       function countDuckPlacements(occ) {
-        var n = 0;
-        for (var si = 0; si < DUCK_OR.length; si++) {
-          for (var ci = 0; ci < cells.length; ci++) {
-            var t = translationFor(DUCK_OR[si], ci);
-            if (shapeCellIndices(DUCK_OR[si], t[0], t[1], occ)) n++;
-          }
-        }
-        return n;
+        return allPlacements(DUCK_OR, occ).length;
       }
+      var detailedMovesCache = {};
       function detailedMoves(kind, occ, ducksLeft) {
-        var local = kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
-        var res = [], seen = new Set();
-        for (var f = 0; f < 2; f++) for (var r = 0; r < 6; r++) {
-          var shape = transformShape(local, r, f);
-          for (var ci = 0; ci < cells.length; ci++) {
-            var t = translationFor(shape, ci);
-            var idxs = shapeCellIndices(shape, t[0], t[1], occ);
-            if (!idxs) continue;
-            if (kind === 'egg' && !eggKeepsGameGoing(idxs, occ, ducksLeft)) continue;
-            var key = idxs.slice().sort(function (a, b) { return a - b; }).join(',');
-            if (seen.has(key)) continue;
-            seen.add(key);
-            res.push({ kind: kind, rot: r, flip: f === 1, tu: t[0], tv: t[1], idxs: idxs });
+        var full = detailedMovesCache[kind];
+        if (!full) {
+          full = [];
+          var local = kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL;
+          var seen = new Set();
+          for (var f = 0; f < 2; f++) for (var r = 0; r < 6; r++) {
+            var shape = transformShape(local, r, f);
+            for (var tu = -6; tu <= 6; tu++) for (var tv = -6; tv <= 6; tv++) {
+              var idxs = shapeCellIndices(shape, tu, tv, null);
+              if (!idxs) continue;
+              var key = idxs.slice().sort(function (a, b) { return a - b; }).join(',');
+              if (seen.has(key)) continue;
+              seen.add(key);
+              full.push({ kind: kind, rot: r, flip: f === 1, tu: tu, tv: tv, idxs: idxs });
+            }
           }
+          detailedMovesCache[kind] = full;
         }
-        return res;
+        return full.filter(function (mv) {
+          if (mv.idxs.some(function (i) { return occ.has(i); })) return false;
+          if (kind === 'egg' && !eggKeepsGameGoing(mv.idxs, occ, ducksLeft)) return false;
+          return true;
+        }).map(function (mv) {
+          return { kind: mv.kind, rot: mv.rot, flip: mv.flip, tu: mv.tu, tv: mv.tv, idxs: mv.idxs.slice() };
+        });
       }
       function occAfter(occ, idxs) {
         var o2 = new Set(occ.keys ? Array.from(occ.keys()) : Array.from(occ));
@@ -1377,7 +1459,9 @@
         var g = pieceGroup(a.kind, side, activeVerts(), 'active-piece ' + (valid ? 'active-valid' : 'active-invalid'));
         g.querySelector('.piece-shape').setAttribute('fill-opacity', '0.94');
         activeLayer.appendChild(g);
-        if (a.overdue) {
+        if (a.remote) {
+          setMessage(playerName(state.turn) + ' が調整中…', false);
+        } else if (a.overdue) {
           setMessage(valid ? 'そこに固定します…' : '重なっているよ！置ける場所へ動かしてね', !valid);
         } else if (!valid) {
           setMessage(a.kind === 'egg' ? 'そこは置けません（卵のあとにアヒルが置ける場所にしてね）' : '他の駒に重なっています', true);
@@ -1402,15 +1486,16 @@
           if (left <= 0) {
             timerFill.style.width = '0%';
             timerFill.className = 'timer-fill over';
-            timerLabel.textContent = '時間切れ！';
+            timerLabel.textContent = a.remote ? '時間切れ！固定待ち…' : '時間切れ！';
             a.overdue = true;
+            if (a.remote) { renderActive(); return; }
             if (activeValid()) { lockPiece(); return; }
             renderActive();
             return;
           }
           timerFill.style.width = (left / 200) + '%';
           timerFill.className = 'timer-fill' + (left < 5000 ? ' low' : '');
-          timerLabel.textContent = 'あと ' + (left / 1000).toFixed(1) + ' 秒';
+          timerLabel.textContent = (a.remote ? '相手の調整 あと ' : 'あと ') + (left / 1000).toFixed(1) + ' 秒';
           a.timerId = requestAnimationFrame(tick);
         }
         a.timerId = requestAnimationFrame(tick);
@@ -1424,6 +1509,8 @@
       function spawnPiece(kind) {
         if (state.over || state.active || cpuThinking) return;
         if (gameMode === 'solo' && state.turn === 2) return;
+        if (gameMode === 'online' && (!inRoom() || onlineG.phase !== 'playing'
+          || state.turn !== mySeat || committingMove)) return;
         ensureAudio();
         if (kind === 'duck' && state.ducksLeft <= 0) return;
         if (kind === 'egg' && state.eggsLeft <= 0) return;
@@ -1465,7 +1552,9 @@
           var d = cx * cx + cy * cy;
           if (d < bD) { bD = d; bestT = t; }
         }
-        state.active = { kind: kind, rot: 0, flip: false, tu: bestT[0], tv: bestT[1], deadline: 0, overdue: false, timerId: 0 };
+        state.active = { kind: kind, rot: 0, flip: false, tu: bestT[0], tv: bestT[1], deadline: 0, overdue: false, timerId: 0,
+          seq: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          deadlineEpoch: Date.now() + 20000, synced: false, remote: false };
         controlsEl.classList.add('on');
         setCornerConfirm(true);
         document.getElementById('gestureHint').style.display = '';
@@ -1476,6 +1565,7 @@
         startTimer();
         playQuack();
         updateCounts();
+        if (gameMode === 'online') syncActiveNow(true);
       }
 
       function setCornerConfirm(show) {
@@ -1494,7 +1584,8 @@
 
       function lockPiece() {
         var a = state.active;
-        if (!a || !activeValid()) return;
+        if (!a || a.remote || !activeValid()) return;
+        if (gameMode === 'online') { commitOnlineMove(); return; }
         var idxs = activeIdxs();
         var piece = {
           kind: a.kind,
@@ -1558,7 +1649,7 @@
       }
       function flipActive() {
         var a = state.active;
-        if (!a || state.over) return;
+        if (!a || a.remote || state.over) return;
         ensureAudio();
         if (a.kind === 'duck') {
           /* flipping at the fence edge must not poke outside the pen:
@@ -1574,6 +1665,7 @@
           a.tu = ft[0]; a.tv = ft[1];
           playQuack();
           renderActive();
+          scheduleActiveSync();
           if (a.overdue && activeValid()) lockPiece();
         } else {
           rotateActive(1);
@@ -1582,8 +1674,9 @@
       boardSvg.addEventListener('pointerdown', function (evt) {
         ensureAudio();
         var a = state.active;
-        if (!a || state.over || cpuThinking) return;
+        if (!a || a.remote || state.over || cpuThinking) return;
         if (gameMode === 'solo' && state.turn === 2) return;
+        if (gameMode === 'online' && state.turn !== mySeat) return;
         evt.preventDefault();
         boardSvg.setPointerCapture(evt.pointerId);
         var sp = svgPoint(evt);
@@ -1671,6 +1764,7 @@
 
       function afterMove() {
         renderActive();
+        scheduleActiveSync();
         var now = performance.now();
         if (!drag || now - drag.lastQuack > 90) {
           playQuack();
@@ -1684,7 +1778,7 @@
       /* ================= controls ================= */
       function rotateActive(dir) {
         var a = state.active;
-        if (!a || state.over) return;
+        if (!a || a.remote || state.over) return;
         ensureAudio();
         /* rotation happens inside the fence only: if turning here would
            poke part of the piece outside the pen, the piece nudges
@@ -1702,6 +1796,7 @@
         a.tu = rt[0]; a.tv = rt[1];
         playQuack();
         renderActive();
+        scheduleActiveSync();
         if (a.overdue && activeValid()) lockPiece();
       }
       document.getElementById('rotLBtn').addEventListener('click', function () { rotateActive(-1); });
@@ -1713,7 +1808,7 @@
       });
       function tryConfirm() {
         ensureAudio();
-        if (!state.active) return;
+        if (!state.active || state.active.remote || committingMove) return;
         if (activeValid()) { lockPiece(); }
         else {
           var w = document.getElementById('boardWrap');
@@ -1725,7 +1820,8 @@
       document.getElementById('confirmTL').addEventListener('click', tryConfirm);
       document.getElementById('confirmTR').addEventListener('click', tryConfirm);
       document.getElementById('cancelBtn').addEventListener('click', function () {
-        if (!state.active) return;
+        if (!state.active || state.active.remote || committingMove) return;
+        if (gameMode === 'online') { cancelOnlineActive(); return; }
         endActive();
         setMessage(playerName(state.turn) + ' の番です。駒を選んでください', false);
         updateCounts();
@@ -1734,11 +1830,16 @@
       document.getElementById('pickEggBtn').addEventListener('click', function () { spawnPiece('egg'); });
 
       function resetGame() {
+        if (gameMode === 'online' && roomCode) return; /* 部屋内はサーバー状態が正 */
         if (cpuTimerId) { clearTimeout(cpuTimerId); cpuTimerId = 0; }
         cpuThinking = false;
         if (state && state.active) stopTimer();
         state = freshState();
         document.getElementById('overlay').classList.remove('on');
+        var againBtn = document.getElementById('againBtn');
+        againBtn.textContent = 'もう一度遊ぶ';
+        againBtn.disabled = false;
+        document.getElementById('overlayLeaveBtn').style.display = 'none';
         endActiveSilent();
         renderPlaced();
         renderTray();
@@ -1756,7 +1857,14 @@
         document.getElementById('pickRow').style.opacity = '';
       }
       document.getElementById('restartBtn').addEventListener('click', resetGame);
-      document.getElementById('againBtn').addEventListener('click', resetGame);
+      document.getElementById('againBtn').addEventListener('click', function () {
+        if (gameMode === 'online') {
+          if (!isHost()) return;
+          rematchRoom().catch(function (e) { setMessage('⚠ ' + e.message, true); });
+          return;
+        }
+        resetGame();
+      });
       document.getElementById('soundBtn').addEventListener('click', function () {
         soundOn = !soundOn;
         this.textContent = soundOn ? '音：オン' : '音：オフ';
@@ -1774,14 +1882,17 @@
       function updateTurnUI() {
         var pill = document.getElementById('turnPill');
         pill.className = 'turn-pill p' + state.turn;
-        document.getElementById('turnText').textContent = playerName(state.turn) + ' の番';
+        document.getElementById('turnText').textContent = playerName(state.turn) + ' の番'
+          + (gameMode === 'online' && state.turn === mySeat ? '（あなた）' : '');
       }
       function updateCounts() {
         document.getElementById('duckCount').textContent = state.ducksLeft;
         document.getElementById('eggCount').textContent = state.eggsLeft;
         var cpuTurn = gameMode === 'solo' && state.turn === 2;
-        document.getElementById('pickDuckBtn').disabled = !!state.active || state.ducksLeft <= 0 || state.over || cpuThinking || cpuTurn;
-        document.getElementById('pickEggBtn').disabled = !!state.active || state.eggsLeft <= 0 || state.over || cpuThinking || cpuTurn;
+        var onlineWait = gameMode === 'online'
+          && (!inRoom() || onlineG.phase !== 'playing' || state.turn !== mySeat || committingMove);
+        document.getElementById('pickDuckBtn').disabled = !!state.active || state.ducksLeft <= 0 || state.over || cpuThinking || cpuTurn || onlineWait;
+        document.getElementById('pickEggBtn').disabled = !!state.active || state.eggsLeft <= 0 || state.over || cpuThinking || cpuTurn || onlineWait;
       }
       /* illustration for the big pick buttons (same drawing as the board pieces) */
       function pieceArtSVG(kind) {
@@ -1809,14 +1920,27 @@
 
       /* ================= mode buttons ================= */
       function setMode(m) {
+        if (m !== 'online' && gameMode === 'online' && roomCode) {
+          leaveRoom().then(function () { setMode(m); });
+          return;
+        }
         gameMode = m;
         document.getElementById('modeTwoBtn').classList.toggle('on', m === 'two');
         document.getElementById('modeSoloBtn').classList.toggle('on', m === 'solo');
+        document.getElementById('modeOnlineBtn').classList.toggle('on', m === 'online');
         document.getElementById('diffWrap').classList.toggle('on', m === 'solo');
-        resetGame();
+        if (m === 'online') {
+          resetGame();
+          renderOnlineUI();
+          if (!roomCode) setMessage('名前を入れて、部屋を作るか、コードで入ってね', false);
+        } else {
+          renderOnlineUI();
+          resetGame();
+        }
       }
       document.getElementById('modeTwoBtn').addEventListener('click', function () { setMode('two'); });
       document.getElementById('modeSoloBtn').addEventListener('click', function () { setMode('solo'); });
+      document.getElementById('modeOnlineBtn').addEventListener('click', function () { setMode('online'); });
       Array.prototype.forEach.call(document.querySelectorAll('.diff-btn'), function (b) {
         b.addEventListener('click', function () {
           difficulty = b.dataset.diff;
@@ -1824,6 +1948,766 @@
           if (gameMode === 'solo') resetGame();
         });
       });
+
+      /* ================= オンライン対戦（3桁部屋・Supabase ducks_rooms） =================
+         他ゲーム（フラッシュじゃんけん／ストロベリーオークション）と統一方式:
+         部屋1行の state(jsonb) に全状態を持ち、ポーリングで同期する。
+         書き込みは state.version を条件にした楽観的同時実行制御で競合を防ぎ、
+         無操作15分で期限切れ（60秒ごとのハートビートで延命）、期限切れコードは再利用可。
+         駒の確定は、書き込み時にサーバー側の最新状態に対して再検証する
+         （手番・重なり・形・卵ルール）ので、不正な配置は通らない。
+         調整中の駒（20秒ウィンドウ）も active として同期し、相手に見える。 */
+      var SB_URL = 'https://dyclzavipuynrpaqaxje.supabase.co';
+      var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Y2x6YXZpcHV5bnJwYXFheGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODk2NzIsImV4cCI6MjExMTk2NTY3Mn0.GwrsPCGrNlZVSmiT2WVqwu2qpRjnQ5J7ogKU0xf4stQ';
+      var ROOM_TTL_MS = 15 * 60 * 1000;
+      var ACTIVE_FORCE_EXPIRE_MS = 90000; /* 調整者が消えた場合の救済（期限+90秒で相手が固定/取消） */
+      var onlineStore = {
+        get: function (k, d) {
+          try { var v = localStorage.getItem('ducks_' + k); return v === null ? d : JSON.parse(v); }
+          catch (e) { return d; }
+        },
+        set: function (k, v) { try { localStorage.setItem('ducks_' + k, JSON.stringify(v)); } catch (e) {} },
+        del: function (k) { try { localStorage.removeItem('ducks_' + k); } catch (e) {} }
+      };
+      var myClientId = onlineStore.get('client_id', null);
+      if (!myClientId) {
+        myClientId = 'c' + Math.random().toString(36).slice(2, 10);
+        onlineStore.set('client_id', myClientId);
+      }
+      var onlineG = null;        /* 部屋の最新状態（サーバーと同期） */
+      var mySeat = 0;            /* 1 | 2（部屋外は0） */
+      var roomCode = null, roomToken = null;
+      var pollTimer = null, heartbeatTimer = null;
+      var committingMove = false, leavingRoom = false, suppressAdopt = false;
+      var writeChain = Promise.resolve();
+      var activeSyncTimer = 0, lastForceTry = 0, lastOnlinePhase = '', lastMoveSeq = 0;
+      function el(id) { return document.getElementById(id); }
+      function escHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function isOnline() { return gameMode === 'online'; }
+      function inRoom() { return isOnline() && !!roomCode && !!onlineG; }
+      function isHost() { return !!(onlineG && onlineG.hostId === myClientId); }
+      function onlinePlayersAlive(s) { return s.players.filter(function (p) { return !p.left; }); }
+
+      /* ---------- オンラインの純粋ロジック（テスト対象） ---------- */
+      function freshOnlineGame() {
+        return { pieces: [], ducksLeft: 10, eggsLeft: 2, turn: 1, over: false, winner: 0, reason: '', moveSeq: 0 };
+      }
+      function occSetFromPieces(pieces) {
+        var s = new Set();
+        (pieces || []).forEach(function (p) { (p.idxs || []).forEach(function (i) { s.add(i); }); });
+        return s;
+      }
+      var placementKeyCache = {};
+      function isPlacementShape(kind, idxs) {
+        if (!placementKeyCache[kind]) {
+          var set = new Set();
+          allPlacements(kind === 'duck' ? DUCK_OR : EGG_OR, new Set()).forEach(function (p) {
+            set.add(p.slice().sort(function (a, b) { return a - b; }).join(','));
+          });
+          placementKeyCache[kind] = set;
+        }
+        return placementKeyCache[kind].has(idxs.slice().sort(function (a, b) { return a - b; }).join(','));
+      }
+      /* move が game に対して合法か。合法なら null、だめなら理由文字列 */
+      function validateOnlineMove(game, seat, move) {
+        if (!game || game.over) return 'game-over';
+        if (game.turn !== seat) return 'not-your-turn';
+        if (!move || (move.kind !== 'duck' && move.kind !== 'egg')) return 'bad-kind';
+        if (move.kind === 'duck' && game.ducksLeft <= 0) return 'no-ducks';
+        if (move.kind === 'egg' && game.eggsLeft <= 0) return 'no-eggs';
+        var need = move.kind === 'duck' ? 5 : 2;
+        if (!Array.isArray(move.idxs) || move.idxs.length !== need) return 'bad-cells';
+        var seen = new Set();
+        for (var i = 0; i < move.idxs.length; i++) {
+          var idx = move.idxs[i];
+          if (!Number.isInteger(idx) || idx < 0 || idx >= cells.length || seen.has(idx)) return 'bad-cells';
+          seen.add(idx);
+        }
+        if (move.kind === 'duck' && move.side !== 'white' && move.side !== 'brown') return 'bad-side';
+        var occ = occSetFromPieces(game.pieces);
+        for (var j = 0; j < move.idxs.length; j++) if (occ.has(move.idxs[j])) return 'overlap';
+        if (!isPlacementShape(move.kind, move.idxs)) return 'bad-shape';
+        /* 卵ルール: 卵はターン消費で、最後の1手には使えない
+           （卵を置いたあとにアヒルが置ける場所が残らなければならない） */
+        if (move.kind === 'egg' && !eggKeepsGameGoing(move.idxs, occ, game.ducksLeft)) return 'egg-last';
+        return null;
+      }
+      /* 部屋状態 s に seat の配置を適用する。成功したら true */
+      function applyOnlineMove(s, seat, move) {
+        if (!s || s.phase !== 'playing') return false;
+        if (validateOnlineMove(s.game, seat, move)) return false;
+        s.game.pieces.push({
+          kind: move.kind,
+          side: move.kind === 'duck' ? move.side : null,
+          idxs: move.idxs.slice(),
+          player: seat
+        });
+        if (move.kind === 'duck') s.game.ducksLeft--; else s.game.eggsLeft--;
+        s.game.moveSeq = (s.game.moveSeq || 0) + 1;
+        s.active = null;
+        s.game.turn = seat === 1 ? 2 : 1;
+        if (!anyDuckPlacement(occSetFromPieces(s.game.pieces), s.game.ducksLeft)) {
+          s.game.over = true;
+          s.game.winner = seat;
+          s.game.reason = 'noplace';
+          s.phase = 'over';
+        }
+        return true;
+      }
+      /* 調整中の駒（20秒ウィンドウ）を同期する。同じ seq の更新だけ受け付ける */
+      function setOnlineActive(s, seat, active) {
+        if (!s || s.phase !== 'playing' || !active) return false;
+        if (s.game.turn !== seat || active.by !== seat) return false;
+        if (active.kind !== 'duck' && active.kind !== 'egg') return false;
+        if (active.kind === 'duck' && s.game.ducksLeft <= 0) return false;
+        if (active.kind === 'egg' && s.game.eggsLeft <= 0) return false;
+        if (!Number.isInteger(active.rot) || active.rot < 0 || active.rot > 5) return false;
+        if (!Number.isInteger(active.tu) || !Number.isInteger(active.tv)) return false;
+        if (Math.abs(active.tu) > 6 || Math.abs(active.tv) > 6) return false;
+        if (typeof active.seq !== 'string' || !active.seq) return false;
+        if (typeof active.deadlineEpoch !== 'number' || !isFinite(active.deadlineEpoch)) return false;
+        var shape = transformShape(active.kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL,
+          active.rot, active.flip ? 1 : 0);
+        if (!shapeOnBoard(shape, active.tu, active.tv)) return false;
+        if (s.active && (s.active.seq !== active.seq || s.active.by !== seat)) return false;
+        s.active = {
+          kind: active.kind, rot: active.rot, flip: !!active.flip,
+          tu: active.tu, tv: active.tv, by: seat, seq: active.seq,
+          deadlineEpoch: active.deadlineEpoch
+        };
+        return true;
+      }
+      function clearOnlineActive(s, seat, seq) {
+        if (s && s.active && s.active.by === seat && s.active.seq === seq) {
+          s.active = null;
+          return true;
+        }
+        return false;
+      }
+      function activeMoveOf(s) {
+        var a = s.active;
+        var shape = transformShape(a.kind === 'duck' ? DUCK_LOCAL : EGG_LOCAL, a.rot, a.flip ? 1 : 0);
+        var idxs = shapeCellIndices(shape, a.tu, a.tv, occSetFromPieces(s.game.pieces));
+        if (!idxs) return null;
+        return { kind: a.kind, side: a.kind === 'duck' ? (a.flip ? 'brown' : 'white') : null, idxs: idxs };
+      }
+      /* 調整者が期限を大きく過ぎても戻らない場合の救済:
+         置ける場所ならそのまま固定、置けない場所なら駒を取り下げる（手番はそのまま） */
+      function forceExpireActive(s, now) {
+        if (!s || s.phase !== 'playing' || !s.active) return false;
+        if (now <= s.active.deadlineEpoch + ACTIVE_FORCE_EXPIRE_MS) return false;
+        var seat = s.active.by;
+        var move = activeMoveOf(s);
+        if (move && applyOnlineMove(s, seat, move)) return true;
+        s.active = null;
+        return true;
+      }
+      function startOnlineMatch(s, hostId) {
+        if (!s || s.phase !== 'lobby' || s.hostId !== hostId) return false;
+        if (onlinePlayersAlive(s).length < 2) return false;
+        s.phase = 'playing';
+        s.game = freshOnlineGame();
+        s.active = null;
+        return true;
+      }
+      function rematchOnline(s, hostId) {
+        if (!s || s.phase !== 'over' || s.hostId !== hostId) return false;
+        if (onlinePlayersAlive(s).length < 2) return false;
+        s.players.reverse(); /* 先手交代 */
+        s.phase = 'playing';
+        s.game = freshOnlineGame();
+        s.active = null;
+        return true;
+      }
+      /* 退室。'delete' = 部屋を消す / true = 状態更新 / false = 対象なし。
+         ロビー・終了後の退室は席を空けてロビーに戻し、対戦中の退室は不戦敗。
+         部屋主が抜けたら残った人にホスト移譲する。 */
+      function leaveOnlineState(s, clientId) {
+        if (!s || !Array.isArray(s.players)) return false;
+        var idx = -1;
+        s.players.forEach(function (p, i) { if (p.clientId === clientId) idx = i; });
+        if (idx < 0) return false;
+        if (s.phase === 'playing') {
+          s.players[idx].left = true;
+          s.active = null;
+          s.phase = 'over';
+          s.game.over = true;
+          s.game.winner = idx === 0 ? 2 : 1;
+          s.game.reason = 'left';
+          if (s.hostId === clientId) {
+            var other = s.players[1 - idx];
+            if (other && !other.left) { s.hostId = other.clientId; s.hostName = other.name; }
+          }
+          return true;
+        }
+        s.players.splice(idx, 1);
+        if (s.players.length === 0) return 'delete';
+        if (s.hostId === clientId) {
+          s.hostId = s.players[0].clientId;
+          s.hostName = s.players[0].name;
+        }
+        s.phase = 'lobby';
+        s.game = freshOnlineGame();
+        s.active = null;
+        return true;
+      }
+
+      /* ---------- Supabase REST ---------- */
+      function sbHeaders() {
+        return { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+      }
+      function sbReq(path, opts) {
+        var o = opts || {};
+        o.headers = o.headers || sbHeaders();
+        return fetch(SB_URL + path, o).then(function (r) {
+          return r.text().then(function (text) {
+            var data = null;
+            try { data = JSON.parse(text); } catch (e) {}
+            if (!r.ok) {
+              var missing = /ducks_rooms|42P01|PGRST205|does not exist|Could not find the table/i.test(text);
+              throw new Error(missing
+                ? 'オンライン用のテーブル（ducks_rooms）がまだ作られていません。Supabaseで schema.sql を実行してから、もう一度お試しください。'
+                : '通信エラー（' + r.status + '）: ' + text.slice(0, 160));
+            }
+            return data;
+          });
+        });
+      }
+      function fetchRoom(code) {
+        return sbReq('/rest/v1/ducks_rooms?code=eq.' + encodeURIComponent(code) + '&select=*')
+          .then(function (rows) { return rows && rows[0] ? rows[0] : null; });
+      }
+      function isRoomExpired(room) {
+        if (!room) return true;
+        var col = Date.parse(room.updated_at || '');
+        var st = room.state && typeof room.state.lastActiveAt === 'number' ? room.state.lastActiveAt : 0;
+        var last = Math.max(isNaN(col) ? 0 : col, st || 0);
+        return !last || Date.now() - last >= ROOM_TTL_MS;
+      }
+      function waitMs(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+      /* 楽観的同時実行制御つき書き込み。競合したら最新状態に当て直す。
+         書き込みは直列化し、調整中の駒の同期が確定書き込みを追い越さない。 */
+      function writeState(mutator) {
+        var run = function () { return doWriteState(mutator); };
+        var p = writeChain.then(run, run);
+        writeChain = p.then(function () {}, function () {});
+        return p;
+      }
+      function doWriteState(mutator) {
+        var attempt = 0;
+        function tryOnce() {
+          attempt++;
+          return fetchRoom(roomCode).then(function (room) {
+            if (!room || !room.state || room.state.roomId !== roomToken) {
+              throw new Error('部屋が見つかりません（期限切れの可能性があります）');
+            }
+            var state = JSON.parse(JSON.stringify(room.state));
+            var r = mutator(state);
+            if (r === false) return false;
+            var version = room.state.version || 1;
+            var cond = '/rest/v1/ducks_rooms?code=eq.' + encodeURIComponent(roomCode)
+              + '&state-%3E%3EroomId=eq.' + encodeURIComponent(roomToken)
+              + '&state-%3E%3Eversion=eq.' + version;
+            if (r === 'delete') {
+              return sbReq(cond, {
+                method: 'DELETE',
+                headers: Object.assign(sbHeaders(), { Prefer: 'return=representation' })
+              }).then(function (rows) {
+                if (rows && rows.length) return true;
+                if (attempt >= 6) throw new Error('通信が混み合っています。もう一度お試しください');
+                return waitMs(180 + Math.random() * 250).then(tryOnce);
+              });
+            }
+            state.version = version + 1;
+            state.lastActiveAt = Date.now();
+            state.writer = myClientId;
+            return sbReq(cond, {
+              method: 'PATCH',
+              headers: Object.assign(sbHeaders(), { Prefer: 'return=representation' }),
+              body: JSON.stringify({ state: state, updated_at: new Date().toISOString() })
+            }).then(function (rows) {
+              if (rows && rows.length) {
+                if (!suppressAdopt) adoptOnline(state);
+                return true;
+              }
+              if (attempt >= 6) throw new Error('通信が混み合っています。もう一度お試しください');
+              return waitMs(180 + Math.random() * 250).then(tryOnce);
+            });
+          });
+        }
+        return tryOnce();
+      }
+
+      /* ---------- 部屋状態の取り込み・描画 ---------- */
+      function adoptOnline(s) {
+        onlineG = s;
+        var seat = -1;
+        s.players.forEach(function (p, i) { if (p.clientId === myClientId) seat = i; });
+        if (seat < 0) return;
+        mySeat = seat + 1;
+        gameMode = 'online';
+        var prevPhase = lastOnlinePhase;
+        var prevMoveSeq = lastMoveSeq;
+        lastOnlinePhase = s.phase;
+        lastMoveSeq = s.game ? (s.game.moveSeq || 0) : 0;
+        /* 盤面をサーバー状態から再構築。自分の調整中の駒は
+           （同期前、または同じ seq の同期結果なら）タイマーごと保持する */
+        var localActive = state && state.active && !state.active.remote ? state.active : null;
+        var keepLocal = !!(localActive && s.phase === 'playing' && s.game.turn === mySeat
+          && (!s.active ? !localActive.synced : s.active.seq === localActive.seq));
+        if (state && state.active && state.active.timerId && !keepLocal) {
+          cancelAnimationFrame(state.active.timerId);
+        }
+        var keptTimerId = keepLocal ? localActive.timerId : 0;
+        state = freshState();
+        state.pieces = (s.game.pieces || []).map(function (p) {
+          return { kind: p.kind, side: p.side, idxs: p.idxs.slice(), player: p.player };
+        });
+        state.pieces.forEach(function (piece) {
+          piece.idxs.forEach(function (i) { state.occ.set(i, piece); });
+        });
+        state.ducksLeft = s.game.ducksLeft;
+        state.eggsLeft = s.game.eggsLeft;
+        state.turn = s.game.turn;
+        state.over = !!s.game.over;
+        if (keepLocal) {
+          state.active = localActive;
+          state.active.timerId = keptTimerId;
+        } else if (s.phase === 'playing' && s.active) {
+          var ra = s.active;
+          var remain = ra.deadlineEpoch - Date.now();
+          state.active = {
+            kind: ra.kind, rot: ra.rot, flip: ra.flip, tu: ra.tu, tv: ra.tv,
+            deadline: performance.now() + Math.max(0, remain),
+            deadlineEpoch: ra.deadlineEpoch, overdue: remain <= 0, timerId: 0,
+            seq: ra.seq, synced: true, remote: ra.by !== mySeat
+          };
+        }
+        renderPlaced();
+        if (state.active) {
+          var mine = !state.active.remote;
+          controlsEl.classList.toggle('on', mine);
+          setCornerConfirm(mine);
+          el('gestureHint').style.display = mine ? '' : 'none';
+          flipBtn.disabled = state.active.kind === 'egg';
+          flipBtn.textContent = state.active.kind === 'egg' ? '卵は裏返しなし' : '裏返す（白 ⇄ 茶）';
+          el('pickRow').style.opacity = '0.55';
+          renderActive();
+          if (!keepLocal) startTimer();
+        } else {
+          activeLayer.innerHTML = '';
+          controlsEl.classList.remove('on');
+          setCornerConfirm(false);
+          el('gestureHint').style.display = 'none';
+          timerRow.classList.remove('on');
+          el('pickRow').style.opacity = '';
+        }
+        updateTurnUI();
+        updateCounts();
+        renderOnlineUI();
+        if (s.phase === 'over') {
+          var winner = s.game.winner;
+          el('winnerText').textContent = playerName(winner) + (winner === mySeat ? '（あなた）' : '') + ' の勝ち！';
+          el('winnerSub').textContent = s.game.reason === 'left'
+            ? playerName(winner === 1 ? 2 : 1) + ' が退室しました'
+            : playerName(winner === 1 ? 2 : 1) + ' はアヒルを置けなくなりました';
+          el('overlay').classList.add('on');
+          setMessage('ゲーム終了！ ' + playerName(winner) + ' の勝ちです', false);
+          if (prevPhase === 'playing') playGwaa();
+        } else {
+          el('overlay').classList.remove('on');
+          if (s.phase === 'lobby') {
+            setMessage(s.players.length < 2
+              ? '相手の入室を待っています（部屋コード ' + roomCode + '）'
+              : '2人そろいました。' + (isHost() ? '「開始」を押してね' : '部屋主の開始を待っています…'), false);
+          } else if (state.active && state.active.remote) {
+            setMessage(playerName(state.turn) + ' が調整中…', false);
+          } else if (state.active) {
+            renderActive();
+          } else if (state.turn === mySeat) {
+            setMessage('あなたの番です。駒を選んでください', false);
+          } else {
+            setMessage(playerName(state.turn) + ' の番です…', false);
+          }
+          if (prevPhase === 'playing' && lastMoveSeq > prevMoveSeq && state.turn === mySeat) playQuack();
+        }
+      }
+      function renderOnlineUI() {
+        var online = isOnline();
+        el('modeTwoBtn').classList.toggle('on', gameMode === 'two');
+        el('modeSoloBtn').classList.toggle('on', gameMode === 'solo');
+        el('modeOnlineBtn').classList.toggle('on', online);
+        el('diffWrap').classList.toggle('on', gameMode === 'solo');
+        el('onlinePanel').style.display = online && !roomCode ? '' : 'none';
+        el('restartBtn').style.display = online ? 'none' : '';
+        var phase = onlineG ? onlineG.phase : '';
+        el('lobbyPanel').style.display = online && roomCode && phase === 'lobby' ? '' : 'none';
+        el('onlineBar').style.display = online && roomCode && phase !== 'lobby' ? '' : 'none';
+        if (!online || !roomCode || !onlineG) return;
+        el('lobbyCode').textContent = roomCode;
+        el('lobbyInfo').textContent = '部屋主：' + (onlineG.hostName || '');
+        var html = onlineG.players.map(function (p, i) {
+          return '<div class="lobby-player"><span class="turn-dot" style="background:var(--p' + (i + 1) + ')"></span>'
+            + escHtml(p.name) + (p.clientId === onlineG.hostId ? ' 👑' : '')
+            + (p.clientId === myClientId ? '（あなた）' : '') + (p.left ? '（退室）' : '') + '</div>';
+        }).join('');
+        if (onlineG.players.length < 2) {
+          html += '<div class="lobby-player" style="opacity:.55">🦆 まちあわせ中…</div>';
+        }
+        el('lobbyPlayers').innerHTML = html;
+        var canStart = isHost() && onlinePlayersAlive(onlineG).length >= 2;
+        el('lobbyStartBtn').style.display = isHost() ? '' : 'none';
+        el('lobbyStartBtn').disabled = !canStart;
+        el('lobbyMsg').textContent = isHost()
+          ? (canStart ? 'みんなそろいました！' : '友だちに部屋コードか招待リンクを送ってね。')
+          : '部屋主の開始を待っています…';
+        el('onlineBarText').textContent = '部屋 ' + roomCode + '：'
+          + onlineG.players.map(function (p) { return p.name + (p.left ? '（退室）' : ''); }).join(' vs ');
+        var again = el('againBtn');
+        var canRematch = isHost() && onlinePlayersAlive(onlineG).length >= 2;
+        again.textContent = canRematch ? '🔁 再戦する（先手交代）'
+          : isHost() ? '相手が退室しました'
+          : '🔁 部屋主の再戦を待っています…';
+        again.disabled = !canRematch;
+        el('overlayLeaveBtn').style.display = '';
+      }
+      function pollOnce() {
+        if (!roomCode || leavingRoom) return Promise.resolve();
+        return fetchRoom(roomCode).then(function (room) {
+          if (!roomCode || leavingRoom) return;
+          if (!room || !room.state || room.state.roomId !== roomToken) {
+            teardownRoom('部屋が期限切れか、閉じられました。もう一度部屋を作ってね。');
+            return;
+          }
+          if ((room.state.version || 1) > (onlineG ? onlineG.version || 0 : 0)) {
+            adoptOnline(room.state);
+          }
+          /* 調整者が消えた場合の救済（相手側が実行） */
+          if (onlineG && onlineG.phase === 'playing' && onlineG.active
+            && onlineG.active.by !== mySeat
+            && Date.now() > onlineG.active.deadlineEpoch + ACTIVE_FORCE_EXPIRE_MS
+            && Date.now() - lastForceTry > 10000) {
+            lastForceTry = Date.now();
+            writeState(function (s) { return forceExpireActive(s, Date.now()); }).catch(function () {});
+          }
+        }).catch(function () { /* 一時的な通信エラーは次のポーリングで回復 */ });
+      }
+      function heartbeatOnce() {
+        if (!roomCode) return Promise.resolve();
+        return sbReq('/rest/v1/ducks_rooms?code=eq.' + encodeURIComponent(roomCode)
+          + '&state-%3E%3EroomId=eq.' + encodeURIComponent(roomToken), {
+          method: 'PATCH',
+          headers: Object.assign(sbHeaders(), { Prefer: 'return=minimal' }),
+          body: JSON.stringify({ updated_at: new Date().toISOString() })
+        }).catch(function () {});
+      }
+      function startPolling() {
+        stopPolling();
+        pollTimer = setInterval(pollOnce, 1300);
+        heartbeatTimer = setInterval(heartbeatOnce, 60000);
+      }
+      function stopPolling() {
+        if (pollTimer) clearInterval(pollTimer);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        pollTimer = heartbeatTimer = null;
+      }
+      function teardownRoom(msg) {
+        stopPolling();
+        if (activeSyncTimer) { clearTimeout(activeSyncTimer); activeSyncTimer = 0; }
+        roomCode = null; roomToken = null; onlineG = null; mySeat = 0;
+        lastOnlinePhase = ''; lastMoveSeq = 0;
+        onlineStore.del('room');
+        state = freshState();
+        el('overlay').classList.remove('on');
+        el('againBtn').textContent = 'もう一度遊ぶ';
+        el('againBtn').disabled = false;
+        el('overlayLeaveBtn').style.display = 'none';
+        endActiveSilent();
+        renderPlaced();
+        updateTurnUI();
+        updateCounts();
+        renderOnlineUI();
+        if (msg) {
+          el('onlineMsg').textContent = msg;
+          setMessage(msg, false);
+        }
+      }
+
+      /* ---------- 部屋の作成・入室・開始・退室・再戦 ---------- */
+      function myOnlineName() {
+        var v = (el('nameInput').value || '').trim().slice(0, 8);
+        return v || 'ななし';
+      }
+      function tryCreateRoom(code, name) {
+        return fetchRoom(code).then(function (existing) {
+          if (existing && !isRoomExpired(existing)) return false;
+          var del = Promise.resolve();
+          if (existing) {
+            /* 期限切れコードの再利用（version条件つきで競合を避ける） */
+            del = sbReq('/rest/v1/ducks_rooms?code=eq.' + encodeURIComponent(code)
+              + '&state-%3E%3EroomId=eq.' + encodeURIComponent(existing.state.roomId)
+              + '&state-%3E%3Eversion=eq.' + (existing.state.version || 1), {
+              method: 'DELETE',
+              headers: Object.assign(sbHeaders(), { Prefer: 'return=representation' })
+            }).then(function (rows) {
+              if (!rows || !rows.length) throw new Error('retry');
+            });
+          }
+          return del.then(function () {
+            var token = 'r' + Math.random().toString(36).slice(2, 12);
+            var state0 = {
+              mode: 'online', phase: 'lobby', hostId: myClientId, hostName: name, roomId: token,
+              players: [{ name: name, clientId: myClientId, left: false }],
+              game: freshOnlineGame(), active: null, version: 1, lastActiveAt: Date.now()
+            };
+            return sbReq('/rest/v1/ducks_rooms', {
+              method: 'POST',
+              headers: Object.assign(sbHeaders(), { Prefer: 'return=minimal' }),
+              body: JSON.stringify({ code: code, state: state0 })
+            }).then(function () {
+              roomCode = code; roomToken = token;
+              onlineStore.set('room', { code: code, token: token });
+              adoptOnline(state0);
+              startPolling();
+              playQuack();
+              return true;
+            });
+          });
+        }).catch(function (e) {
+          if (e && e.message === 'retry') return false;
+          throw e;
+        });
+      }
+      function createRoom() {
+        var name = myOnlineName();
+        onlineStore.set('name', name);
+        el('onlineMsg').textContent = '部屋を作っています…';
+        var attempt = 0;
+        function next() {
+          attempt++;
+          var code = String(100 + Math.floor(Math.random() * 900));
+          return tryCreateRoom(code, name).then(function (ok) {
+            if (ok) return true;
+            if (attempt >= 8) throw new Error('部屋を作れませんでした。もう一度お試しください');
+            return next();
+          }, function (e) {
+            /* コード競合（主キー重複）は別コードで再試行 */
+            if (attempt < 8 && /409|duplicate|通信エラー（409）/.test(e.message)) return next();
+            throw e;
+          });
+        }
+        return next();
+      }
+      function joinRoom(code) {
+        var name = myOnlineName();
+        onlineStore.set('name', name);
+        el('onlineMsg').textContent = '部屋に入っています…';
+        return fetchRoom(code).then(function (room) {
+          if (!room) throw new Error('部屋コード ' + code + ' は見つかりません');
+          if (isRoomExpired(room)) throw new Error('その部屋は期限切れです（15分無操作）');
+          roomCode = code; roomToken = room.state.roomId;
+          var seated = room.state.players.some(function (p) { return p.clientId === myClientId; });
+          if (seated) {
+            onlineStore.set('room', { code: code, token: roomToken });
+            adoptOnline(room.state);
+            startPolling();
+            return true;
+          }
+          if (room.state.phase !== 'lobby') { roomCode = null; roomToken = null; throw new Error('その部屋は対戦中です'); }
+          if (room.state.players.length >= 2) { roomCode = null; roomToken = null; throw new Error('その部屋は満員です'); }
+          return writeState(function (s) {
+            if (s.phase !== 'lobby' || s.players.length >= 2) return false;
+            if (!s.players.some(function (p) { return p.clientId === myClientId; })) {
+              s.players.push({ name: name, clientId: myClientId, left: false });
+            }
+            return true;
+          }).then(function (ok) {
+            if (!ok) { roomCode = null; roomToken = null; throw new Error('入室できませんでした（満員か対戦開始済み）'); }
+            onlineStore.set('room', { code: code, token: roomToken });
+            startPolling();
+            playQuack();
+            return true;
+          });
+        });
+      }
+      function startOnlineGame() {
+        return writeState(function (s) { return startOnlineMatch(s, myClientId); });
+      }
+      function rematchRoom() {
+        return writeState(function (s) { return rematchOnline(s, myClientId); });
+      }
+      function leaveRoom() {
+        if (!roomCode) { teardownRoom(''); return Promise.resolve(); }
+        leavingRoom = true;
+        suppressAdopt = true;
+        return writeState(function (s) { return leaveOnlineState(s, myClientId); })
+          .catch(function () {})
+          .then(function () {
+            leavingRoom = false;
+            suppressAdopt = false;
+            teardownRoom('部屋を出ました。');
+          });
+      }
+      function inviteLink() {
+        return location.origin + location.pathname
+          + '?room=' + roomCode + '&host=' + encodeURIComponent(onlineG ? onlineG.hostName || '' : '');
+      }
+      function copyInvite(btn) {
+        var link = inviteLink();
+        var done = function (text) {
+          btn.textContent = text;
+          setTimeout(function () { btn.textContent = '🔗 招待リンクをコピー'; }, 2500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(function () { done('🔗 コピー済み！'); },
+            function () { el('lobbyMsg').textContent = link; });
+        } else {
+          el('lobbyMsg').textContent = link;
+        }
+      }
+
+      /* ---------- 調整中の駒の同期・確定 ---------- */
+      function syncActiveNow(isSpawn) {
+        var a = state && state.active;
+        if (!inRoom() || !a || a.remote) return Promise.resolve(false);
+        var snapshot = {
+          kind: a.kind, rot: a.rot, flip: a.flip, tu: a.tu, tv: a.tv,
+          by: mySeat, seq: a.seq, deadlineEpoch: a.deadlineEpoch
+        };
+        return writeState(function (s) { return setOnlineActive(s, mySeat, snapshot); })
+          .then(function (ok) {
+            if (ok && state.active && state.active.seq === snapshot.seq) state.active.synced = true;
+            if (!ok && isSpawn && state.active && state.active.seq === snapshot.seq) {
+              endActive();
+              setMessage('オンライン同期に失敗しました。もう一度駒を選んでね', true);
+              updateCounts();
+            }
+            return ok;
+          })
+          .catch(function (e) {
+            if (isSpawn && state.active && state.active.seq === snapshot.seq) {
+              endActive();
+              setMessage('⚠ ' + e.message, true);
+              updateCounts();
+            }
+            return false;
+          });
+      }
+      function scheduleActiveSync() {
+        if (!inRoom() || !state.active || state.active.remote) return;
+        if (activeSyncTimer) return;
+        activeSyncTimer = setTimeout(function () {
+          activeSyncTimer = 0;
+          syncActiveNow(false);
+        }, 450);
+      }
+      function commitOnlineMove() {
+        var a = state.active;
+        if (!a || a.remote || committingMove) return Promise.resolve(false);
+        var idxs = activeIdxs();
+        if (!idxs || !activeValid()) return Promise.resolve(false);
+        var move = {
+          kind: a.kind,
+          side: a.kind === 'duck' ? (a.flip ? 'brown' : 'white') : null,
+          idxs: idxs.slice()
+        };
+        var seq = a.seq;
+        committingMove = true;
+        stopTimer();
+        setCornerConfirm(false);
+        updateCounts();
+        return writeState(function (s) {
+          if (!s.active || s.active.seq !== seq || s.active.by !== mySeat) return false;
+          return applyOnlineMove(s, mySeat, move);
+        }).then(function (ok) {
+          committingMove = false;
+          if (ok) { playGwaa(); updateCounts(); return true; }
+          /* 既に相手側で固定済み等の場合は最新状態を取り込む */
+          return pollOnce().then(function () {
+            if (state.active && state.active.seq === seq && !state.active.remote) {
+              setMessage('そこには固定できませんでした。置ける場所へ動かしてね', true);
+              state.active.deadline = performance.now() + 20000;
+              state.active.deadlineEpoch = Date.now() + 20000;
+              state.active.overdue = false;
+              controlsEl.classList.add('on');
+              setCornerConfirm(true);
+              startTimer();
+              scheduleActiveSync();
+            }
+            updateCounts();
+            return false;
+          });
+        }).catch(function (e) {
+          committingMove = false;
+          setMessage('⚠ ' + e.message + '（もう一度「決定」を押してね）', true);
+          if (state.active && state.active.seq === seq) {
+            state.active.deadline = performance.now() + 20000;
+            state.active.deadlineEpoch = Date.now() + 20000;
+            state.active.overdue = false;
+            controlsEl.classList.add('on');
+            setCornerConfirm(true);
+            startTimer();
+            scheduleActiveSync();
+          }
+          updateCounts();
+          return false;
+        });
+      }
+      function cancelOnlineActive() {
+        var a = state.active;
+        if (!a || a.remote) return;
+        var seq = a.seq;
+        endActive();
+        setMessage('あなたの番です。駒を選んでください', false);
+        updateCounts();
+        writeState(function (s) { return clearOnlineActive(s, mySeat, seq); }).catch(function () {});
+      }
+
+      /* ---------- オンラインUI配線 ---------- */
+      el('createRoomBtn').addEventListener('click', function () {
+        ensureAudio();
+        var btn = this;
+        btn.disabled = true;
+        createRoom().catch(function (e) { el('onlineMsg').textContent = '⚠ ' + e.message; })
+          .then(function () { btn.disabled = false; });
+      });
+      el('joinRoomBtn').addEventListener('click', function () {
+        ensureAudio();
+        var btn = this;
+        var code = (el('codeInput').value || '').trim();
+        if (!/^[1-9]\d\d$/.test(code)) {
+          el('onlineMsg').textContent = '⚠ 部屋コードは100〜999の数字3桁だよ';
+          return;
+        }
+        btn.disabled = true;
+        joinRoom(code).catch(function (e) { el('onlineMsg').textContent = '⚠ ' + e.message; })
+          .then(function () { btn.disabled = false; });
+      });
+      el('lobbyStartBtn').addEventListener('click', function () {
+        ensureAudio();
+        startOnlineGame().catch(function (e) { el('lobbyMsg').textContent = '⚠ ' + e.message; });
+      });
+      el('lobbyLeaveBtn').addEventListener('click', function () { leaveRoom(); });
+      el('onlineLeaveBtn').addEventListener('click', function () { leaveRoom(); });
+      el('overlayLeaveBtn').addEventListener('click', function () { leaveRoom(); });
+      el('inviteBtn').addEventListener('click', function () { copyInvite(this); });
+      el('onlineInviteBtn').addEventListener('click', function () { copyInvite(this); });
+      function initOnlineUI() {
+        el('nameInput').value = onlineStore.get('name', '');
+        var params = new URLSearchParams(location.search);
+        if (params.get('room')) {
+          gameMode = 'online';
+          el('codeInput').value = params.get('room').slice(0, 3);
+          el('onlineMsg').textContent = (params.get('host') ? params.get('host') + 'さんの部屋' : '部屋')
+            + 'への招待です。名前を入れて「部屋に入る」を押してね。';
+          setMessage('オンライン対戦への招待です', false);
+          renderOnlineUI();
+        }
+      }
 
       /* ================= init ================= */
       /* unlock audio on the very first tap/click anywhere: browsers keep a
@@ -1842,6 +2726,7 @@
       renderTray();
       updateTurnUI();
       updateCounts();
+      initOnlineUI();
 
       /* ================= play counter (のべ人数) =================
          Count once per page open via Supabase RPC ducks_hit, which
@@ -1880,6 +2765,32 @@
           /* keep the "―" placeholder on failure */
         });
       })();
+
+      /* テスト用エクスポート（ブラウザでは無効） */
+      if (typeof module !== 'undefined' && module.exports) {
+        module.exports = {
+          cells: cells, DUCK_OR: DUCK_OR, EGG_OR: EGG_OR,
+          allPlacements: allPlacements, detailedMoves: detailedMoves,
+          anyDuckPlacement: anyDuckPlacement, eggKeepsGameGoing: eggKeepsGameGoing,
+          freshOnlineGame: freshOnlineGame, occSetFromPieces: occSetFromPieces,
+          validateOnlineMove: validateOnlineMove, applyOnlineMove: applyOnlineMove,
+          setOnlineActive: setOnlineActive, clearOnlineActive: clearOnlineActive,
+          forceExpireActive: forceExpireActive, startOnlineMatch: startOnlineMatch,
+          rematchOnline: rematchOnline, leaveOnlineState: leaveOnlineState,
+          isRoomExpired: isRoomExpired, fetchRoom: fetchRoom, writeState: writeState,
+          tryCreateRoom: tryCreateRoom, createRoom: createRoom, joinRoom: joinRoom,
+          startOnlineGame: startOnlineGame, rematchRoom: rematchRoom, leaveRoom: leaveRoom,
+          pollOnce: pollOnce, heartbeatOnce: heartbeatOnce,
+          spawnPiece: spawnPiece, lockPiece: lockPiece, setMode: setMode,
+          _setClientId: function (id) { myClientId = id; },
+          _getOnline: function () { return onlineG; },
+          _getState: function () { return state; },
+          _getSeat: function () { return mySeat; },
+          _getRoomCode: function () { return roomCode; },
+          _flushWrites: function () { return writeChain; },
+          _stopPolling: stopPolling
+        };
+      }
     </script>
   </body>
 </html>
