@@ -229,8 +229,13 @@
       .placed { filter: drop-shadow(0 .045rem .02rem rgba(80, 55, 15, .35)); }
       .active-piece { cursor: grab; }
       .active-piece .piece-shape { stroke-width: .09; }
-      .active-valid .piece-shape { stroke: var(--good); }
+      /* 置ける時の緑線はアヒルだけ。卵は自然な殻の色のまま
+         （緑の輪郭が卵について見える、という指摘で外した） */
+      .active-valid .piece-shape:not(.egg-shape) { stroke: var(--good); }
+      .active-valid .egg-shape { stroke: #c8aa78; }
+      /* 置けない時は卵も赤い輪郭で分かりやすく */
       .active-invalid .piece-shape { stroke: var(--bad); }
+      .active-invalid .egg-shape { stroke-width: .11; }
       .active-invalid { animation: none; }
       .shake { animation: shake .35s ease; }
       @keyframes shake {
@@ -393,10 +398,104 @@
       .overlay-card .big { font-size: 1.7rem; font-weight: 800; margin: 6px 0 4px; }
       .overlay-card .sub { color: var(--ink-soft); font-weight: 700; margin: 0 0 14px; font-size: .95rem; }
       .overlay-card .duckmark { font-size: 2.4rem; line-height: 1; }
+      /* ---------- start screen (tap to enter) ---------- */
+      .start-gate {
+        position: fixed; inset: 0; z-index: 50;
+        display: flex; align-items: center; justify-content: center;
+        padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+                 calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        background: var(--meadow); cursor: pointer; overflow: hidden; touch-action: none; overscroll-behavior: none;
+        transition: opacity .45s ease, visibility .45s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .start-gate.gone { opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s; }
+      .start-gate-bg {
+        position: absolute; inset: -3%;
+        background-size: cover; background-position: center;
+        transition: filter .6s ease;
+      }
+      /* 牧場写真を今の時間帯の色に（盤面と同じ色調） */
+      .start-gate[data-time="morning"] .start-gate-bg { filter: saturate(.78) brightness(1.02) contrast(.98); }
+      .start-gate[data-time="noon"]    .start-gate-bg { filter: saturate(1.06) brightness(1.03); }
+      .start-gate[data-time="evening"] .start-gate-bg { filter: saturate(1.18) brightness(.94) sepia(.38) hue-rotate(-12deg) contrast(1.02); }
+      .start-gate[data-time="night"]   .start-gate-bg { filter: saturate(.72) brightness(.56) hue-rotate(12deg) contrast(1.05); }
+      .start-gate-shade {
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse at 50% 42%, rgba(255,250,230,.10), rgba(40,60,20,.38) 100%);
+      }
+      .start-card {
+        position: relative; text-align: center;
+        width: min(420px, 100%);
+        background: rgba(255, 250, 240, .90);
+        border: 3px solid var(--wood);
+        border-radius: 28px;
+        box-shadow: 0 10px 34px rgba(60, 40, 10, .38);
+        padding: 26px 22px 22px;
+      }
+      .start-title {
+        margin: 0; font-size: 3.4rem; font-weight: 800;
+        letter-spacing: .16em; text-indent: .16em; line-height: 1.05;
+        color: var(--wood-dark);
+        text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(120, 84, 30, .35);
+      }
+      .start-sub { margin: 4px 0 2px; font-weight: 800; font-size: 1.05rem; color: #3d2c17; }
+      .start-art {
+        display: flex; align-items: flex-end; justify-content: center; gap: 14px;
+        margin: 10px 0 2px; min-height: 76px;
+      }
+      .start-art svg { height: 76px; width: auto; display: block;
+        filter: drop-shadow(0 3px 3px rgba(80, 55, 15, .3)); }
+      .start-art svg:last-child { height: 62px; }
+      .start-how { margin: 8px 0 0; font-weight: 700; font-size: .95rem; line-height: 1.65; color: #3d2c17; }
+      .start-tap {
+        display: inline-block; margin-top: 16px;
+        font-weight: 800; font-size: 1.2rem; color: #fff;
+        background: var(--accent); border: 2.5px solid var(--accent-dark);
+        border-radius: 999px; padding: 12px 34px;
+        box-shadow: 0 4px 14px rgba(160, 90, 20, .45);
+        animation: startPulse 1.6s ease-in-out infinite;
+      }
+      @keyframes startPulse { 50% { transform: scale(1.06); } }
+      @media (prefers-reduced-motion: reduce) { .start-tap { animation: none; } }
+      .start-meta {
+        margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px;
+        align-items: center; justify-content: center;
+        font-weight: 700; font-size: .9rem; color: #7a6748;
+      }
+      .start-credit { margin-top: 8px; font-size: .8rem; font-weight: 700; color: #7a6748; }
+      .start-gate:focus-visible { outline: 4px solid var(--accent); outline-offset: -4px; }
+      body.gate-open { overflow: hidden; }
+      @media (max-height: 520px) {
+        .start-card { padding: 14px 20px 12px; }
+        .start-title { font-size: 2.3rem; }
+        .start-sub { font-size: .95rem; }
+        .start-art { min-height: 46px; margin: 4px 0 0; }
+        .start-art svg { height: 46px; } .start-art svg:last-child { height: 38px; }
+        .start-how { font-size: .88rem; line-height: 1.5; margin-top: 4px; }
+        .start-tap { margin-top: 10px; padding: 9px 28px; font-size: 1.05rem; }
+        .start-meta { margin-top: 8px; } .start-credit { display: none; }
+      }
     </style>
   </head>
-  <body>
-    <main>
+  <body class="gate-open">
+    <!-- スタート画面：タップして入る（音の解錠もここで） -->
+    <div class="start-gate" id="startGate" role="button" tabindex="0" aria-label="タップして入る" data-time="morning">
+      <div class="start-gate-bg" id="startGateBg" aria-hidden="true"></div>
+      <div class="start-gate-shade" aria-hidden="true"></div>
+      <div class="start-card">
+        <p class="start-title">DUCKS</p>
+        <p class="start-sub">アヒルの囲い</p>
+        <div class="start-art" id="startArt" aria-hidden="true"></div>
+        <p class="start-how">アヒルと卵を、<br>牧場の囲いの中へ置いていこう。<br>置けなくなった人の負け！</p>
+        <span class="start-tap">タップして入る</span>
+        <div class="start-meta">
+          <span id="startTimePill" title="1ゲームごとに朝・昼・夕方・夜と変わります">🌅 朝</span>
+          <span id="startPlayCount">🦆 ―人が遊んだよ（のべ）</span>
+        </div>
+        <div class="start-credit">制作：ryuichi umeda</div>
+      </div>
+    </div>
+    <main id="mainEl" inert>
       <header class="game-title">
         <h1>DUCKS</h1>
         <span>アヒルの囲い ― 対戦ストラテジー（1人でも遊べます）</span>
@@ -703,7 +802,9 @@
       }
 
       /* ================= sound (WebAudio synth) ================= */
-      var audioCtx = null, soundOn = true;
+      var audioCtx = null;
+      var soundOn = (function () { try { return localStorage.getItem('ducks_sound') !== 'off'; } catch (e) { return true; } })();
+      var startEntered = false; /* スタート画面を入るまで音は鳴らさない */
       var masterOut = null, sfxBus = null, bgmBus = null;
       function unlockBuffer() {
         /* play a one-sample silent buffer through the master stage: on
@@ -719,6 +820,7 @@
         } catch (e) {}
       }
       function ensureAudio() {
+        if (!startEntered) return;
         if (!audioCtx) {
           try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
           if (audioCtx) {
@@ -1092,6 +1194,10 @@
         timeIdx = ((idx % 4) + 4) % 4;
         document.getElementById('boardWrap').dataset.time = TIMES[timeIdx].key;
         document.getElementById('timePill').textContent = TIMES[timeIdx].label;
+        var gate = document.getElementById('startGate');
+        if (gate) gate.dataset.time = TIMES[timeIdx].key;
+        var gatePill = document.getElementById('startTimePill');
+        if (gatePill) gatePill.textContent = TIMES[timeIdx].label;
         try { localStorage.setItem('ducks_time_of_day', JSON.stringify(timeIdx)); } catch (e) {}
       }
       /* rebuild scenery for the new time, keeping placed/active pieces */
@@ -1389,8 +1495,9 @@
         }
         /* egg only, sitting in the grass: soft shadow, the egg, speckles,
            a highlight, and a few grass blades in front of its round end.
-           No nest and no rhombus frame; validity while placing is shown
-           by the egg's own outline turning green/red. */
+           No nest and no rhombus frame. While placing, a valid egg keeps
+           its natural shell outline (no green line); only an invalid
+           spot turns the outline red. */
         var f = eggFrame(cellVertsList);
         var shadow = document.createElementNS(SVGNS, 'ellipse');
         shadow.setAttribute('cx', (f.cx + 0.04).toFixed(3));
@@ -1916,6 +2023,7 @@
       });
       document.getElementById('soundBtn').addEventListener('click', function () {
         soundOn = !soundOn;
+        try { localStorage.setItem('ducks_sound', soundOn ? 'on' : 'off'); } catch (e) {}
         this.textContent = soundOn ? '音：オン' : '音：オフ';
         if (soundOn) { ensureAudio(); startBgm(); playQuack(); }
         else stopBgm();
@@ -2778,6 +2886,33 @@
       state = freshState();
       applyTimeOfDay(timeIdx);
       buildBoard();
+      /* start screen: meadow photo behind the card, duck + egg art,
+         tap (or Enter/Space) to enter — this tap also unlocks audio
+         and starts the BGM, per the tap-to-enter start format */
+      var startGateEl = document.getElementById('startGate');
+      document.getElementById('startGateBg').style.backgroundImage = 'url(' + BOARD_PHOTO + ')';
+      document.getElementById('startArt').appendChild(pieceArtSVG('duck'));
+      document.getElementById('startArt').appendChild(pieceArtSVG('egg'));
+      document.getElementById('soundBtn').textContent = soundOn ? '音：オン' : '音：オフ';
+      function enterStart() {
+        if (startEntered) return;
+        startEntered = true;
+        startGateEl.classList.add('gone');
+        if (document.body && document.body.classList) document.body.classList.remove('gate-open');
+        var mainEl = document.getElementById('mainEl');
+        if (mainEl && mainEl.removeAttribute) mainEl.removeAttribute('inert'); else if (mainEl) mainEl.inert = false;
+        try {
+          ensureAudio();
+          if (soundOn) playQuack();
+        } catch (e) {} finally {
+          setTimeout(function () { startGateEl.style.display = 'none'; }, 550);
+        }
+      }
+      if (startGateEl.focus) { try { startGateEl.focus({ preventScroll: true }); } catch (e) {} }
+      startGateEl.addEventListener('click', enterStart);
+      startGateEl.addEventListener('keydown', function (evt) {
+        if (evt.key === 'Enter' || evt.key === ' ') { evt.preventDefault(); enterStart(); }
+      });
       document.getElementById('pickDuckArt').appendChild(pieceArtSVG('duck'));
       document.getElementById('pickEggArt').appendChild(pieceArtSVG('egg'));
       renderPlaced();
@@ -2819,6 +2954,8 @@
           }
           if (n === null || !isFinite(n)) return;
           el.innerHTML = '🦆 <strong>' + Number(n).toLocaleString('ja-JP') + '</strong> 人が遊んだよ（のべ）';
+          var gateCount = document.getElementById('startPlayCount');
+          if (gateCount) gateCount.innerHTML = el.innerHTML;
         }).catch(function () {
           /* keep the "―" placeholder on failure */
         });
@@ -2850,7 +2987,9 @@
           _getSeat: function () { return mySeat; },
           _getRoomCode: function () { return roomCode; },
           _flushWrites: function () { return writeChain; },
-          _stopPolling: stopPolling
+          _stopPolling: stopPolling,
+          _enterStart: enterStart,
+          _startEntered: function () { return startEntered; }
         };
       }
     </script>
