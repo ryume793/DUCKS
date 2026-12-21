@@ -558,14 +558,17 @@
           <button class="btn primary" id="lobbyStartBtn" type="button" style="grid-column:auto">▶ みんなそろった！開始</button>
         </div>
         <div class="online-row">
-          <button class="btn" id="inviteBtn" type="button">🔗 招待リンクをコピー</button>
+          <button class="btn primary" id="shareInviteBtn" type="button" style="min-width:0;white-space:nowrap;padding-left:4px;padding-right:4px">📤 招待を送る</button>
+          <button class="btn" id="inviteBtn" type="button" style="min-width:0;white-space:nowrap;padding-left:4px;padding-right:4px">🔗 リンクをコピー</button>
+        </div>
+        <div class="online-row">
           <button class="btn" id="lobbyLeaveBtn" type="button">🚪 やめる</button>
         </div>
         <div class="hint" id="lobbyMsg"></div>
       </div>
       <div class="online-bar" id="onlineBar" style="display:none">
         <span id="onlineBarText"></span>
-        <button class="btn" id="onlineInviteBtn" type="button">🔗 招待リンクをコピー</button>
+        <button class="btn" id="onlineInviteBtn" type="button">📤 招待を送る</button>
         <button class="btn" id="onlineLeaveBtn" type="button">🚪 退室</button>
       </div>
       <div class="statusbar">
@@ -2899,18 +2902,30 @@
         return location.origin + location.pathname
           + '?room=' + roomCode + '&host=' + encodeURIComponent(onlineG ? onlineG.hostName || '' : '');
       }
+      var shareBusy = false;
+      function shareInvite(btn) {
+        if (shareBusy || !/^\d{3}$/.test(String(roomCode || ''))) return;
+        var link = inviteLink();
+        var data = { title: 'DUCKS', text: (onlineG && onlineG.hostName ? onlineG.hostName + 'さんの部屋' : 'DUCKSの部屋') + '（コード ' + roomCode + '）で対戦しよう！', url: link };
+        if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+          shareBusy = true;
+          navigator.share(data).then(function () { shareBusy = false; }, function (e) {
+            shareBusy = false;
+            if (!e || e.name !== 'AbortError') copyInvite(btn);
+          });
+        } else copyInvite(btn);
+      }
       function copyInvite(btn) {
         var link = inviteLink();
+        var origLabel = btn.textContent;
         var done = function (text) {
           btn.textContent = text;
-          setTimeout(function () { btn.textContent = '🔗 招待リンクをコピー'; }, 2500);
+          setTimeout(function () { btn.textContent = origLabel; }, 2500);
         };
+        var fail = function () { el('lobbyMsg').textContent = link; setMessage(link, false); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(link).then(function () { done('🔗 コピー済み！'); },
-            function () { el('lobbyMsg').textContent = link; });
-        } else {
-          el('lobbyMsg').textContent = link;
-        }
+          navigator.clipboard.writeText(link).then(function () { done('✅ コピーしました'); }, fail);
+        } else fail();
       }
 
       /* ---------- 調整中の駒の同期・確定 ---------- */
@@ -3038,7 +3053,8 @@
       el('onlineLeaveBtn').addEventListener('click', function () { leaveRoom(); });
       el('overlayLeaveBtn').addEventListener('click', function () { leaveRoom(); });
       el('inviteBtn').addEventListener('click', function () { copyInvite(this); });
-      el('onlineInviteBtn').addEventListener('click', function () { copyInvite(this); });
+      el('shareInviteBtn').addEventListener('click', function () { shareInvite(this); });
+      el('onlineInviteBtn').addEventListener('click', function () { shareInvite(this); });
       function initOnlineUI() {
         el('nameInput').value = onlineStore.get('name', '');
         var params = new URLSearchParams(location.search);
